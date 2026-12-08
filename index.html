@@ -27,6 +27,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="preload" href="assets/3d/mustang.glb" as="fetch" type="model/gltf-binary" crossorigin>
 </head>
 <body>
 
@@ -37,8 +39,8 @@
     <span class="brand-text"><b>LUMINOSA</b><small>Headlight Restoration</small></span>
   </a>
   <nav class="nav-links">
-    <a href="#work" data-i18n="nav.work">Work</a>
     <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
+    <a href="#work" data-i18n="nav.work">Work</a>
     <a href="#how" data-i18n="nav.how">How it works</a>
     <a href="#faq" data-i18n="nav.faq">FAQ</a>
   </nav>
@@ -69,13 +71,19 @@
         <path d="M106 12 L80 15 L74 25 L95 23 Z" opacity=".95"/>
       </g>
     </symbol>
+    <symbol id="gr-car" viewBox="0 0 220 70"><path d="M10 52 Q12 38 34 35 L70 22 Q90 15 120 16 L150 18 Q170 22 186 34 L206 38 Q214 42 212 52 Z" /><circle cx="55" cy="54" r="11"/><circle cx="170" cy="54" r="11"/></symbol>
+    <symbol id="gr-suv" viewBox="0 0 220 70"><path d="M10 54 L12 36 Q14 30 30 29 L52 14 Q58 10 70 10 L160 10 Q172 10 180 22 L188 30 Q208 32 210 42 L210 54 Z" /><circle cx="55" cy="55" r="12"/><circle cx="170" cy="55" r="12"/></symbol>
+    <symbol id="gr-truck" viewBox="0 0 220 70"><path d="M8 54 L8 34 Q8 28 20 28 L60 26 L74 8 L128 8 L132 28 L206 28 Q212 28 212 36 L212 54 Z" /><circle cx="52" cy="55" r="12"/><circle cx="172" cy="55" r="12"/></symbol>
   </defs>
 </svg>
 
 <main id="top">
 
-<!-- ============ HERO ============ -->
-<section class="hero">
+<!-- ============ HERO (scroll-driven 3D; falls back to the static hero) ============ -->
+<section class="hero3d" id="hero3d">
+<div class="h3-stage">
+<canvas class="h3-canvas" aria-hidden="true"></canvas>
+<section class="hero" data-show="-1,0.085">
   <div class="hero-grid" aria-hidden="true"></div>
   <div class="beam beam-l" aria-hidden="true"></div>
   <div class="beam beam-r" aria-hidden="true"></div>
@@ -96,13 +104,47 @@
     <a href="#work" class="btn btn-ghost btn-lg" data-i18n="hero.cta2">See our work</a>
   </div>
 
-  <ul class="hero-stats reveal">
+</section>
+
+<div class="h3-cap" data-show="0.10,0.27">
+  <small data-i18n="h3.c1k">01 · Before</small>
+  <h2 data-i18n="h3.c1t">YELLOW. HAZY. DIM.</h2>
+  <p data-i18n="h3.c1p">Years of sun oxidize the lens and steal your light at night.</p>
+</div>
+<div class="h3-cap" data-show="0.27,0.46">
+  <small data-i18n="h3.c2k">02 · Restore</small>
+  <h2 data-i18n="h3.c2t">SAND · POLISH · SEAL</h2>
+  <p data-i18n="h3.c2p">Multi-stage wet sanding, machine polish and a UV-protective clear coat.</p>
+</div>
+<div class="h3-cap" data-show="0.52,0.74">
+  <small data-i18n="h3.c3k">03 · Right where you park</small>
+  <h2 data-i18n="h3.c3t">WE COME TO YOU</h2>
+  <p data-i18n="h3.c3p">Done in your driveway or at work. No replacement parts, no shop visit.</p>
+</div>
+<div class="h3-cap h3-final" data-show="0.85,9">
+  <small data-i18n="h3.c4k">04 · After</small>
+  <h2 data-i18n="h3.c4t">CRYSTAL CLEAR.</h2>
+  <p data-i18n="h3.c4p">Like-new headlights from $89.</p>
+  <a href="#book" class="btn btn-amber btn-lg" data-i18n="hero.cta">Book & reserve your spot</a>
+</div>
+<div class="h3-cue" data-show="-1,0.06" aria-hidden="true"><span data-i18n="h3.cue">Scroll</span><i></i></div>
+</div>
+</section>
+<script>
+(function(){var h=document.getElementById("hero3d"),c=document.createElement("canvas"),gl=null;
+try{gl=c.getContext("webgl2")}catch(e){}
+if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("on");})();
+</script>
+<script type="module">const h3=document.getElementById("hero3d");if(h3.classList.contains("on"))import("./hero3d.js").catch(()=>h3.classList.remove("on"));</script>
+
+<div class="hero-stats-wrap">
+  <ul class="hero-stats">
     <li><b>$89</b><span data-i18n="hero.s1">starting price</span></li>
     <li><b data-i18n="hero.s2b">We come to you</b><span data-i18n="hero.s2">home · work · anywhere</span></li>
     <li><b>10.4K</b><span data-i18n="hero.s3">likes on TikTok</span></li>
     <li><b>EN · ES</b><span data-i18n="hero.s4">Hablamos español</span></li>
   </ul>
-</section>
+</div>
 
 <!-- ============ MARQUEE ============ -->
 <div class="marquee" aria-hidden="true">
@@ -112,32 +154,72 @@
   </div>
 </div>
 
-<!-- ============ I · BEFORE / AFTER ============ -->
-<section class="section" id="results">
+<!-- ============ I · PRICING ============ -->
+<section class="section" id="pricing">
   <div class="sec-head">
     <span class="numeral">I</span>
     <span class="rule"></span>
-    <span class="sec-meta" data-i18n="ba.meta">Drag to compare</span>
+    <span class="sec-meta" data-i18n="price.meta">Both headlights included</span>
   </div>
-  <div class="ba-wrap">
-    <div class="ba-copy reveal">
-      <h2 class="h-xl" data-i18n="ba.title">BEFORE / AFTER</h2>
-      <p class="lead" data-i18n="ba.lead">Oxidized, cloudy headlights cut your night visibility and make any car look older than it is. We sand, polish and seal them back to crystal clear — right in your driveway.</p>
-      <ul class="ticks">
-        <li data-i18n="ba.t1">Brighter, safer night driving</li>
-        <li data-i18n="ba.t2">UV-protective seal so they stay clear</li>
-        <li data-i18n="ba.t3">A fraction of the cost of new headlights</li>
-      </ul>
+  <h2 class="h-xl reveal" data-i18n="price.title">PRICING</h2>
+
+  <!-- Game-style vehicle select: 3D turntable (garage3d.js) with SVG silhouettes as fallback -->
+  <div class="garage reveal" id="garage" data-veh="suv">
+    <div class="gr-stage">
+      <canvas class="gr-canvas" aria-hidden="true"></canvas>
+      <div class="gr-fallback" aria-hidden="true">
+        <svg class="veh" data-for="car" viewBox="0 0 220 70"><path d="M10 52 Q12 38 34 35 L70 22 Q90 15 120 16 L150 18 Q170 22 186 34 L206 38 Q214 42 212 52 Z" /><circle cx="55" cy="54" r="11"/><circle cx="170" cy="54" r="11"/></svg>
+        <svg class="veh" data-for="suv" viewBox="0 0 220 70"><path d="M10 54 L12 36 Q14 30 30 29 L52 14 Q58 10 70 10 L160 10 Q172 10 180 22 L188 30 Q208 32 210 42 L210 54 Z" /><circle cx="55" cy="55" r="12"/><circle cx="170" cy="55" r="12"/></svg>
+        <svg class="veh" data-for="truck" viewBox="0 0 220 70"><path d="M8 54 L8 34 Q8 28 20 28 L60 26 L74 8 L128 8 L132 28 L206 28 Q212 28 212 36 L212 54 Z" /><circle cx="52" cy="55" r="12"/><circle cx="172" cy="55" r="12"/></svg>
+      </div>
+      <div class="gr-hud">
+        <span class="gr-title"><i></i><span data-i18n="price.select">Select your ride</span></span>
+        <span class="gr-count"><b id="grIdx">02</b> / 03</span>
+      </div>
+      <button class="gr-arrow gr-prev" id="grPrev" aria-label="Previous vehicle">‹</button>
+      <button class="gr-arrow gr-next" id="grNext" aria-label="Next vehicle">›</button>
+      <span class="gr-hint" data-i18n="price.drag">Drag to rotate</span>
+      <span class="gr-loading"><span data-i18n="price.loading">Loading garage…</span><i></i></span>
     </div>
-    <div class="ba reveal" id="ba" style="--pos:50%">
-      <div class="ba-img ba-after"></div>
-      <div class="ba-img ba-before"></div>
-      <span class="ba-tag ba-tag-l" data-i18n="ba.before">BEFORE</span>
-      <span class="ba-tag ba-tag-r" data-i18n="ba.after">AFTER</span>
-      <div class="ba-handle"><span>⟷</span></div>
-      <input type="range" min="0" max="100" value="50" aria-label="Before/after slider">
+
+    <div class="gr-info">
+      <div class="gr-card" data-for="car">
+        <div class="price-top"><span class="tag" data-i18n="price.car">CARS</span><span class="tag tag-dim" data-i18n="price.from">STARTING FROM</span></div>
+        <div class="amount"><sup>$</sup>89</div>
+        <div class="gr-stats">
+          <div><span data-i18n="price.statTime">Time</span><i style="--v:.5"></i><em data-i18n="price.f3">About 45–60 minutes</em></div>
+          <div><span data-i18n="price.statSize">Lens size</span><i style="--v:.45"></i></div>
+        </div>
+        <ul class="plus"><li data-i18n="price.f1">Sedans, coupes & hatchbacks</li><li data-i18n="price.f2">Full sand, polish & UV seal</li></ul>
+      </div>
+      <div class="gr-card" data-for="suv">
+        <div class="price-top"><span class="tag" data-i18n="price.suv">SUVs</span><span class="tag tag-amber" data-i18n="price.popular">MOST BOOKED</span></div>
+        <div class="amount"><sup>$</sup>99</div>
+        <div class="gr-stats">
+          <div><span data-i18n="price.statTime">Time</span><i style="--v:.66"></i><em data-i18n="price.f5">About 60 minutes</em></div>
+          <div><span data-i18n="price.statSize">Lens size</span><i style="--v:.7"></i></div>
+        </div>
+        <ul class="plus"><li data-i18n="price.f4">Crossovers, SUVs & minivans</li><li data-i18n="price.f2">Full sand, polish & UV seal</li></ul>
+      </div>
+      <div class="gr-card" data-for="truck">
+        <div class="price-top"><span class="tag" data-i18n="price.truck">TRUCKS</span><span class="tag tag-dim" data-i18n="price.from">STARTING FROM</span></div>
+        <div class="amount"><sup>$</sup>109</div>
+        <div class="gr-stats">
+          <div><span data-i18n="price.statTime">Time</span><i style="--v:.85"></i><em data-i18n="price.f7">About 60–75 minutes</em></div>
+          <div><span data-i18n="price.statSize">Lens size</span><i style="--v:.95"></i></div>
+        </div>
+        <ul class="plus"><li data-i18n="price.f6">Pickups & full-size trucks</li><li data-i18n="price.f2">Full sand, polish & UV seal</li></ul>
+      </div>
+      <button class="btn btn-amber btn-lg wide" id="grBook" data-book="suv" data-i18n="price.book">Book this</button>
+    </div>
+
+    <div class="gr-tabs" role="tablist" aria-label="Vehicle type">
+      <button role="tab" data-veh="car"><svg viewBox="0 0 220 70" aria-hidden="true"><use href="#gr-car"/></svg><b data-i18n="price.car">CARS</b><em>$89</em></button>
+      <button role="tab" data-veh="suv"><svg viewBox="0 0 220 70" aria-hidden="true"><use href="#gr-suv"/></svg><b data-i18n="price.suv">SUVs</b><em>$99</em></button>
+      <button role="tab" data-veh="truck"><svg viewBox="0 0 220 70" aria-hidden="true"><use href="#gr-truck"/></svg><b data-i18n="price.truck">TRUCKS</b><em>$109</em></button>
     </div>
   </div>
+  <p class="muted small center" data-i18n="price.note">Add-on: fog light restoration. Final price confirmed on site depending on condition. A small deposit reserves your appointment and is applied to your total.</p>
 </section>
 
 <!-- ============ II · WORK ============ -->
@@ -164,59 +246,10 @@
     <a class="link" href="https://www.facebook.com/share/1dSUPb9HLy/" target="_blank" rel="noopener">Facebook</a></p>
 </section>
 
-<!-- ============ III · PRICING ============ -->
-<section class="section" id="pricing">
-  <div class="sec-head">
-    <span class="numeral">III</span>
-    <span class="rule"></span>
-    <span class="sec-meta" data-i18n="price.meta">Both headlights included</span>
-  </div>
-  <h2 class="h-xl reveal" data-i18n="price.title">PRICING</h2>
-
-  <div class="prices">
-    <article class="price reveal" data-veh="car">
-      <div class="price-top"><span class="tag" data-i18n="price.car">CARS</span><span class="tag tag-dim" data-i18n="price.from">STARTING FROM</span></div>
-      <svg class="veh" viewBox="0 0 220 70" aria-hidden="true"><path d="M10 52 Q12 38 34 35 L70 22 Q90 15 120 16 L150 18 Q170 22 186 34 L206 38 Q214 42 212 52 Z" /><circle cx="55" cy="54" r="11"/><circle cx="170" cy="54" r="11"/></svg>
-      <div class="amount"><sup>$</sup>89</div>
-      <ul class="plus">
-        <li data-i18n="price.f1">Sedans, coupes & hatchbacks</li>
-        <li data-i18n="price.f2">Full sand, polish & UV seal</li>
-        <li data-i18n="price.f3">About 45–60 minutes</li>
-      </ul>
-      <button class="btn btn-line wide" data-book="car" data-i18n="price.book">Book this</button>
-    </article>
-
-    <article class="price price-hot reveal" data-veh="suv">
-      <div class="price-top"><span class="tag" data-i18n="price.suv">SUVs</span><span class="tag tag-amber" data-i18n="price.popular">MOST BOOKED</span></div>
-      <svg class="veh" viewBox="0 0 220 70" aria-hidden="true"><path d="M10 54 L12 36 Q14 30 30 29 L52 14 Q58 10 70 10 L160 10 Q172 10 180 22 L188 30 Q208 32 210 42 L210 54 Z" /><circle cx="55" cy="55" r="12"/><circle cx="170" cy="55" r="12"/></svg>
-      <div class="amount"><sup>$</sup>99</div>
-      <ul class="plus">
-        <li data-i18n="price.f4">Crossovers, SUVs & minivans</li>
-        <li data-i18n="price.f2">Full sand, polish & UV seal</li>
-        <li data-i18n="price.f5">About 60 minutes</li>
-      </ul>
-      <button class="btn btn-amber wide" data-book="suv" data-i18n="price.book">Book this</button>
-    </article>
-
-    <article class="price reveal" data-veh="truck">
-      <div class="price-top"><span class="tag" data-i18n="price.truck">TRUCKS</span><span class="tag tag-dim" data-i18n="price.from">STARTING FROM</span></div>
-      <svg class="veh" viewBox="0 0 220 70" aria-hidden="true"><path d="M8 54 L8 34 Q8 28 20 28 L60 26 L74 8 L128 8 L132 28 L206 28 Q212 28 212 36 L212 54 Z" /><circle cx="52" cy="55" r="12"/><circle cx="172" cy="55" r="12"/></svg>
-      <div class="amount"><sup>$</sup>109</div>
-      <ul class="plus">
-        <li data-i18n="price.f6">Pickups & full-size trucks</li>
-        <li data-i18n="price.f2">Full sand, polish & UV seal</li>
-        <li data-i18n="price.f7">About 60–75 minutes</li>
-      </ul>
-      <button class="btn btn-line wide" data-book="truck" data-i18n="price.book">Book this</button>
-    </article>
-  </div>
-  <p class="muted small center" data-i18n="price.note">Add-on: fog light restoration. Final price confirmed on site depending on condition. A small deposit reserves your appointment and is applied to your total.</p>
-</section>
-
-<!-- ============ IV · HOW IT WORKS ============ -->
+<!-- ============ III · HOW IT WORKS ============ -->
 <section class="section" id="how">
   <div class="sec-head">
-    <span class="numeral">IV</span>
+    <span class="numeral">III</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="how.meta">Four steps · zero hassle</span>
   </div>
@@ -229,10 +262,10 @@
   </ol>
 </section>
 
-<!-- ============ V · BOOKING ============ -->
+<!-- ============ IV · BOOKING ============ -->
 <section class="section book-sec" id="book">
   <div class="sec-head">
-    <span class="numeral">V</span>
+    <span class="numeral">IV</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="book.meta">Online booking</span>
   </div>
@@ -343,10 +376,10 @@
   </div>
 </section>
 
-<!-- ============ VI · FAQ ============ -->
+<!-- ============ V · FAQ ============ -->
 <section class="section" id="faq">
   <div class="sec-head">
-    <span class="numeral">VI</span>
+    <span class="numeral">V</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="faq.meta">Questions</span>
   </div>
@@ -389,7 +422,7 @@
       <button class="link" id="openAdmin" data-i18n="foot.panel">Open dashboard (demo)</button>
     </div>
   </div>
-  <div class="foot-bottom"><span>© 2026 Luminosa Headlight Restoration</span><span data-i18n="foot.proto">Prototype by Fadex Labs — demo only, no real bookings or payments</span></div>
+  <div class="foot-bottom"><span>© 2026 Luminosa Headlight Restoration</span><span class="credit">3D models: <a href="https://sketchfab.com/3d-models/ford-mustang-gt-500-with-pro-rig-for-free-f26a29f766844f46910547d6d2cc291d" target="_blank" rel="noopener">“Ford Mustang GT500”</a> by <a href="https://sketchfab.com/NoObStUfFs" target="_blank" rel="noopener">NoOb StUfFs</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="https://sketchfab.com/3d-models/toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc" target="_blank" rel="noopener">“Toyota Corolla 2020”</a> by ItsDiyor · CC BY 4.0 · <a href="https://sketchfab.com/3d-models/2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df" target="_blank" rel="noopener">“2023 Toyota RAV4 Hybrid”</a> by Ddiaz Design · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <a href="https://sketchfab.com/3d-models/ford-f150-raptor-5bde9684bf6d40e0902ee8e482ad1063" target="_blank" rel="noopener">“Ford F150 Raptor”</a> by Outlaw Games · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></span><span data-i18n="foot.proto">Prototype by Fadex Labs — demo only, no real bookings or payments</span></div>
 </footer>
 
 <!-- Floating demo pill -->

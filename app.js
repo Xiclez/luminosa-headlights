@@ -16,17 +16,18 @@ const ES = {
   "hero.kicker": "Restauración de faros a domicilio · Midland–Odessa, TX",
   "hero.sub1": "¿Faros amarillos?", "hero.sub2": "Nosotros los arreglamos.",
   "hero.cta": "Agenda y aparta tu lugar", "hero.cta2": "Ver trabajos",
+  "h3.c1k": "01 · Antes", "h3.c1t": "AMARILLOS. OPACOS. SIN LUZ.", "h3.c1p": "Años de sol oxidan la mica y le roban luz a tus faros de noche.",
+  "h3.c2k": "02 · Restauración", "h3.c2t": "LIJAR · PULIR · SELLAR", "h3.c2p": "Lijado al agua en varias etapas, pulido a máquina y un sello con protección UV.",
+  "h3.c3k": "03 · Donde te estaciones", "h3.c3t": "VAMOS A TI", "h3.c3p": "En tu cochera o en tu trabajo. Sin cambiar piezas, sin ir al taller.",
+  "h3.c4k": "04 · Después", "h3.c4t": "COMO NUEVOS.", "h3.c4p": "Faros como de agencia desde $89.", "h3.cue": "Desliza",
   "hero.s1": "precio desde", "hero.s2b": "Vamos a ti", "hero.s2": "casa · trabajo · donde sea", "hero.s3": "likes en TikTok", "hero.s4": "We speak English",
-  "ba.meta": "Arrastra para comparar", "ba.title": "ANTES / DESPUÉS",
-  "ba.lead": "Los faros opacos y amarillos reducen tu visibilidad de noche y hacen que cualquier carro se vea viejo. Los lijamos, pulimos y sellamos hasta dejarlos como nuevos — en la puerta de tu casa.",
-  "ba.t1": "Más luz y más seguridad de noche", "ba.t2": "Sellador con protección UV para que duren", "ba.t3": "Una fracción del costo de faros nuevos",
-  "ba.before": "ANTES", "ba.after": "DESPUÉS",
   "work.title": "TRABAJOS RECIENTES", "work.more": "Más cada semana en",
   "price.meta": "Incluye ambos faros", "price.title": "PRECIOS", "price.car": "AUTOS", "price.suv": "SUVs", "price.truck": "TROCAS",
   "price.from": "DESDE", "price.popular": "EL MÁS PEDIDO",
   "price.f1": "Sedanes, coupés y hatchbacks", "price.f2": "Lijado, pulido y sellado UV completo", "price.f3": "Aprox. 45–60 minutos",
   "price.f4": "Crossovers, SUVs y minivans", "price.f5": "Aprox. 60 minutos", "price.f6": "Pickups y trocas grandes", "price.f7": "Aprox. 60–75 minutos",
-  "price.book": "Agendar este",
+  "price.book": "Agendar este", "price.select": "Elige tu vehículo", "price.drag": "Arrastra para girar", "price.loading": "Cargando garage…",
+  "price.statTime": "Tiempo", "price.statSize": "Tamaño de mica",
   "price.note": "Extra: restauración de faros de niebla. El precio final se confirma en sitio según el estado. Un pequeño depósito aparta tu cita y se descuenta del total.",
   "how.meta": "Cuatro pasos · cero complicaciones", "how.title": "CÓMO FUNCIONA",
   "how.1t": "Elige tu horario", "how.1": "Escoge tu vehículo, el día y la hora que te queden.",
@@ -120,9 +121,33 @@ addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 30),
 document.querySelectorAll(".hero .reveal").forEach((el, i) => { el.style.animationDelay = i * 90 + "ms"; });
 setTimeout(() => document.querySelector(".hero").classList.add("lit"), 500);
 
-/* ---------------- before / after ---------------- */
-const ba = document.getElementById("ba");
-ba.querySelector("input").addEventListener("input", (e) => ba.style.setProperty("--pos", e.target.value + "%"));
+/* ---------------- pricing: game-style vehicle select ---------------- */
+const garage = document.getElementById("garage");
+const GARAGE = ["car", "suv", "truck"];
+function selectVeh(v) {
+  garage.dataset.veh = v;
+  garage.querySelectorAll("[data-for]").forEach((el) => el.classList.toggle("on", el.dataset.for === v));
+  garage.querySelectorAll(".gr-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.veh === v));
+  document.getElementById("grBook").dataset.book = v;
+  document.getElementById("grIdx").textContent = "0" + (GARAGE.indexOf(v) + 1);
+  garage.dispatchEvent(new CustomEvent("garage:select", { detail: v }));
+}
+const stepVeh = (d) => selectVeh(GARAGE[(GARAGE.indexOf(garage.dataset.veh) + d + 3) % 3]);
+document.getElementById("grPrev").onclick = () => stepVeh(-1);
+document.getElementById("grNext").onclick = () => stepVeh(1);
+garage.querySelectorAll(".gr-tabs button").forEach((b) => (b.onclick = () => selectVeh(b.dataset.veh)));
+garage.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); stepVeh(e.key === "ArrowLeft" ? -1 : 1); }
+});
+selectVeh(garage.dataset.veh);
+// 3D turntable: load only when the section gets close, and only where WebGL2 works
+new IntersectionObserver(([e], io) => {
+  if (!e.isIntersecting) return;
+  io.disconnect();
+  let gl = null;
+  try { gl = document.createElement("canvas").getContext("webgl2"); } catch {}
+  if (gl) import("./garage3d.js").catch((er) => console.error("garage3d:", er));
+}, { rootMargin: "600px 0px" }).observe(garage);
 
 /* ---------------- reels ---------------- */
 const REELS = [

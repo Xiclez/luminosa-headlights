@@ -1,0 +1,23 @@
+{
+  "name": "luminosa-prototipo",
+  "version": "1.0.0",
+  "description": "Luminosa Headlight Restoration site (static)",
+  "scripts": {
+    "models": "node scripts/optimize-models.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Xiclez/luminosa-headlights.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Xiclez/luminosa-headlights/issues"
+  },
+  "homepage": "https://github.com/Xiclez/luminosa-headlights#readme",
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1"
+  },
+  "private": true
+}
