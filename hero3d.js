@@ -246,9 +246,9 @@ async function boot() {
     [0.76, V(3.5, 1.4, 8.3), V(0.25, 0.68, 2.3), 1.6],
     [1.0, V(0, 1.05, 10.2), V(0, 0.68, 2.4), 1.6], // dead-on front view
   ];
-  let aspect = 1;
+  let aspect = 1, W = 1, H = 1;
   function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight;
+    const w = (W = stage.clientWidth), h = (H = stage.clientHeight);
     aspect = w / h;
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
@@ -272,11 +272,102 @@ async function boot() {
     camera.lookAt(tmpT);
   }
 
+  /* --- callouts: tags + leader lines pinned to points on the headlight --- */
+  // nearest lens vertex to a (u,v) spot on its front face, in the headlight's local space
+  const lensPos = lensGeo.attributes.position, lensCache = new Map();
+  const lbSize = lb.getSize(new THREE.Vector3());
+  function lens(u, v) {
+    const key = Math.round(u * 50) + ":" + Math.round(v * 50);
+    if (lensCache.has(key)) return lensCache.get(key);
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < lensPos.count; i++) {
+      const du = (lensPos.getX(i) - lb.min.x) / lbSize.x - u, dv = (lensPos.getY(i) - lb.min.y) / lbSize.y - v;
+      const d = du * du + dv * dv - lensPos.getZ(i) * 1e-3; // ties → the outermost surface
+      if (d < bd) { bd = d; best = i; }
+    }
+    const pt = new THREE.Vector3().fromBufferAttribute(lensPos, best);
+    lensCache.set(key, pt);
+    return pt;
+  }
+  const onLens = (u, v) => hl.localToWorld(lens(clamp(u, 0.04, 0.96), v).clone());
+  const otherHome = new THREE.Vector3(-home.x, home.y, home.z); // the car is symmetric about x = 0
+  let edge = 0; // where the polishing line currently is (lens u)
+  // [show from, to, anchor, label offset in px (desktop)]
+  const TAGS = {
+    t1: [0.10, 0.27, () => onLens(0.22, 0.72), [-170, -90]],
+    t2: [0.12, 0.27, () => onLens(0.78, 0.35), [150, -120]],
+    t3: [0.14, 0.27, () => onLens(0.55, 0.5), [170, 80]],
+    t4: [0.29, 0.46, () => onLens(edge, 0.55), [0, -150]],
+    t5: [0.31, 0.46, () => onLens(edge - 0.25, 0.4), [-170, 70]],
+    t6: [0.31, 0.43, () => onLens(edge + 0.25, 0.6), [170, 90]],
+    t7: [0.54, 0.74, () => onLens(0.5, 0.5), [160, -100]],
+    t8: [0.87, 9, () => home.clone(), [110, -130]],
+    t9: [0.89, 9, () => otherHome.clone(), [-110, -130]],
+  };
+  // each caption is wired to the spot it talks about
+  const CAP_ANCHORS = [() => onLens(0.5, 0.5), () => onLens(edge, 0.55), () => hl.getWorldPosition(new THREE.Vector3()), () => home.clone()];
+  const capEls = [...root.querySelectorAll(".h3-cap")];
+  const svg = root.querySelector(".h3-lines");
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const tags = Object.entries(TAGS).map(([id, [a, b, at, off]]) => ({
+    a, b, at, off, el: root.querySelector(`[data-tag="${id}"]`),
+    line: mk("line", { class: "h3-line", pathLength: 1 }),
+    dot: mk("circle", { class: "h3-dot", r: 4 }),
+    ring: mk("circle", { class: "h3-ring", r: 11 }),
+  }));
+  const wires = capEls.map((el, i) => ({ el, at: CAP_ANCHORS[i], line: mk("polyline", { class: "h3-wire", pathLength: 1 }), dot: mk("circle", { class: "h3-dot", r: 3 }) }));
+  const fade = (a, b, p) => Math.min(ss(a, a + 0.035, p), 1 - ss(b - 0.035, b, p));
+  const scr = new THREE.Vector3();
+  function toScreen(v) { scr.copy(v).project(camera); return [(scr.x + 1) / 2 * W, (1 - scr.y) / 2 * H, scr.z < 1]; }
+  const show = (els, on) => els.forEach((e) => (e.style.visibility = on ? "visible" : "hidden"));
+
+  function updateCallouts(p, time) {
+    hl.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const k = W < 760 ? 0.5 : 1; // shorter leaders on phones
+    const pulse = 1 + Math.sin(time * 4) * 0.25;
+    for (const t of tags) {
+      const o = fade(t.a, t.b, p);
+      const [x, y, inFront] = toScreen(t.at());
+      const on = o > 0.01 && inFront;
+      show([t.el, t.line, t.dot, t.ring], on);
+      if (!on) continue;
+      const lw = t.el.offsetWidth, lh = t.el.offsetHeight;
+      const lx = clamp(x + t.off[0] * k, lw / 2 + 12, W - lw / 2 - 12), ly = clamp(y + t.off[1] * k, lh / 2 + 80, H - lh / 2 - 12);
+      t.el.style.opacity = o.toFixed(3);
+      t.el.style.transform = `translate(${(lx - lw / 2).toFixed(1)}px,${(ly - lh / 2).toFixed(1)}px)`;
+      t.line.setAttribute("x1", x); t.line.setAttribute("y1", y); t.line.setAttribute("x2", lx); t.line.setAttribute("y2", ly);
+      t.line.style.strokeDashoffset = (1 - ss(0, 0.7, o)).toFixed(3);
+      t.dot.setAttribute("cx", x); t.dot.setAttribute("cy", y); t.dot.style.opacity = o;
+      t.ring.setAttribute("cx", x); t.ring.setAttribute("cy", y); t.ring.setAttribute("r", (11 * pulse).toFixed(1)); t.ring.style.opacity = o * 0.6;
+    }
+    const box = stage.getBoundingClientRect();
+    for (const w of wires) {
+      const o = parseFloat(w.el.style.opacity) || 0;
+      show([w.line, w.dot], o > 0.01);
+      if (o <= 0.01) continue;
+      const [x, y] = toScreen(w.at());
+      const h2 = w.el.querySelector("h2").getBoundingClientRect();
+      // from just above the headline's right end: up, across, then up into the anchor
+      const sx = Math.min(h2.right - box.left + 18, W - 16), sy = h2.top - box.top - 8;
+      const my = Math.max(y + 40, Math.min(sy - 30, (sy + y) / 2));
+      w.line.setAttribute("points", `${sx},${sy} ${sx},${my} ${x},${my} ${x},${y}`);
+      w.line.style.strokeDashoffset = (1 - ss(0.2, 1, o)).toFixed(3);
+      w.dot.setAttribute("cx", sx); w.dot.setAttribute("cy", sy); w.dot.style.opacity = o;
+    }
+  }
+
+  /* --- "keep scrolling" cue --- */
+  const cue = root.querySelector(".h3-cue");
+  let lastScroll = performance.now();
+
   /* --- scroll --- */
   let target = 0, cur = -1;
   function readScroll() {
     const r = root.getBoundingClientRect();
     target = clamp(-r.top / Math.max(1, r.height - innerHeight));
+    lastScroll = performance.now();
   }
   addEventListener("scroll", readScroll, { passive: true });
   readScroll();
@@ -331,6 +422,17 @@ async function boot() {
       el.style.transform = `translateY(${((1 - o) * 18).toFixed(1)}px)`;
       el.style.visibility = o > 0.01 ? "visible" : "hidden";
     }
+
+    edge = clamp(wipe * 1.25 - 0.12);
+    updateCallouts(p, time);
+
+    root.style.setProperty("--p", p.toFixed(4));
+    const co = 1 - ss(0.8, 0.85, p);
+    cue.style.opacity = co.toFixed(3);
+    cue.style.visibility = co > 0.01 ? "visible" : "hidden";
+    cue.classList.toggle("started", p > 0.03);
+    // standing still mid-story? nudge harder
+    cue.classList.toggle("nudge", p < 0.8 && performance.now() - lastScroll > 2200);
   }
 
   /* --- loop (only while the hero is on screen) --- */
@@ -340,7 +442,7 @@ async function boot() {
   function frame() {
     raf = 0;
     if (!visible) return;
-    cur = cur < 0 || snap ? target : cur + (target - cur) * 0.12;
+    cur = cur < 0 || snap ? target : cur + (target - cur) * 0.075;
     update(cur, clock.getElapsedTime());
     composer.render();
     raf = requestAnimationFrame(frame);

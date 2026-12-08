@@ -96,8 +96,8 @@ img{display:block;max-width:100%}
 .hero-stats-wrap .hero-stats{margin-top:0}
 
 /* ---------- 3D scroll hero (only when .on: WebGL2 and no reduced-motion) ---------- */
-.h3-canvas,.h3-cap,.h3-cue{display:none}
-.hero3d.on{position:relative;height:520vh}
+.h3-canvas,.h3-cap,.h3-cue,.h3-lines,.h3-tags,.h3-rail{display:none}
+.hero3d.on{position:relative;height:880vh}
 .hero3d.on .h3-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate}
 .hero3d.on .h3-stage::after{content:"";position:absolute;inset:auto 0 0;height:55%;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(9,9,10,.82))}
 .hero3d.on .h3-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s ease}
@@ -113,14 +113,53 @@ img{display:block;max-width:100%}
 .h3-cap h2{font-family:var(--display);font-weight:400;font-size:clamp(46px,7vw,104px);line-height:.9;letter-spacing:.02em;margin-top:12px}
 .h3-cap p{margin-top:14px;font-size:clamp(15px,1.4vw,19px);color:#d6d1c8;max-width:440px}
 .h3-cap .btn{margin-top:26px}
-.hero3d.on .h3-cue{display:flex;position:absolute;z-index:2;right:var(--pad);bottom:clamp(32px,7vh,72px);flex-direction:column;align-items:center;gap:10px;font-size:10px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
-.h3-cue i{width:1px;height:46px;background:linear-gradient(var(--amber),transparent);animation:cue 1.8s ease-in-out infinite}
-@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* callouts pinned to the 3D headlight */
+.hero3d.on .h3-lines{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.h3-line,.h3-wire{fill:none;stroke:var(--amber);stroke-width:1;stroke-dasharray:1;vector-effect:non-scaling-stroke}
+.h3-line{opacity:.85}
+.h3-wire{opacity:.45;stroke-linejoin:round}
+.h3-dot{fill:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}
+.h3-ring{fill:none;stroke:var(--amber);stroke-width:1}
+.hero3d.on .h3-tags{display:block;position:absolute;inset:0;z-index:3;pointer-events:none}
+.h3-tag{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;padding:7px 11px 7px 22px;font-size:10px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--text);background:rgba(9,9,10,.72);border:1px solid rgba(255,177,43,.45);backdrop-filter:blur(6px)}
+.h3-tag::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;background:var(--amber)}
+.h3-tag-ok::before{background:#fff;box-shadow:0 0 8px #fff}
+.h3-tag-hot{border-color:var(--amber);color:var(--amber)}
+.h3-tag-hot::before{animation:blink 0.8s steps(2) infinite}
+
+/* chapter progress rail */
+.hero3d.on .h3-rail{display:block;position:absolute;z-index:2;right:calc(var(--pad) - 8px);top:50%;height:min(46vh,380px);width:2px;transform:translateY(-50%);background:rgba(255,255,255,.12)}
+.h3-rail-fill{position:absolute;left:0;top:0;width:100%;height:calc(var(--p,0) * 100%);background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.h3-rail span{position:absolute;right:14px;top:calc(var(--at) * 100%);transform:translateY(-50%);font-family:var(--serif);font-size:15px;color:var(--muted);transition:color .3s}
+.h3-rail span::after{content:"";position:absolute;right:-19px;top:50%;width:8px;height:8px;margin-top:-4px;border:1px solid var(--muted);background:var(--bg);transform:rotate(45deg);transition:.3s}
+/* a chapter lights up once the fill passes it (p >= at) */
+.h3-rail span{--on:clamp(0, (var(--p,0) - var(--at)) * 1000, 1)}
+.h3-rail span{color:color-mix(in srgb, var(--amber) calc(var(--on) * 100%), var(--muted))}
+.h3-rail span::after{border-color:color-mix(in srgb, var(--amber) calc(var(--on) * 100%), var(--muted));background:color-mix(in srgb, var(--amber) calc(var(--on) * 100%), var(--bg))}
+
+/* "keep scrolling" cue — on screen for the whole story */
+.hero3d.on .h3-cue{display:flex;position:absolute;z-index:3;right:var(--pad);bottom:clamp(32px,7vh,72px);align-items:center;gap:12px;padding:10px 16px 10px 12px;border:1px solid var(--line2);background:rgba(9,9,10,.6);backdrop-filter:blur(8px);font-size:10px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;transition:border-color .3s,box-shadow .3s}
+.cue-mouse{position:relative;width:18px;height:28px;border:1.5px solid var(--text);border-radius:10px;flex:none}
+.cue-mouse i{position:absolute;left:50%;top:5px;width:2px;height:6px;margin-left:-1px;border-radius:2px;background:var(--amber);animation:wheel 1.5s ease-in-out infinite}
+@keyframes wheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(9px);opacity:0}100%{opacity:0}}
+.cue-txt{display:grid}
+.cue-txt b{grid-area:1/1;font-weight:700;transition:opacity .3s}
+.cue-b{opacity:0}
+.h3-cue.started .cue-a{opacity:0}
+.h3-cue.started .cue-b{opacity:1}
+.h3-cue.nudge{border-color:var(--amber);box-shadow:0 0 30px rgba(255,160,30,.35);animation:nudge 1.2s ease-in-out infinite}
+.h3-cue.nudge .cue-txt{color:var(--amber)}
+@keyframes nudge{50%{transform:translateY(-6px)}}
 .hero3d.on + script + script + .hero-stats-wrap{padding-top:56px}
 @media (max-width:760px){
-  .hero3d.on{height:460vh}
+  .hero3d.on{height:760vh}
   .hero3d.on .h3-cap{left:16px;right:16px;width:auto;bottom:clamp(28px,6vh,56px)}
-  .hero3d.on .h3-cue{display:none}
+  .hero3d.on .h3-rail{display:none}
+  .hero3d.on .h3-cue{right:auto;left:50%;bottom:auto;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:8px 14px 8px 10px;font-size:9px}
+  .h3-cue.nudge{animation:none}
+  .cue-mouse{width:14px;height:22px}
+  .h3-tag{font-size:9px;letter-spacing:.18em;padding:6px 9px 6px 19px}
+  .h3-tag::before{left:7px}
 }
 .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 

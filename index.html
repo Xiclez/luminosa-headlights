@@ -127,7 +127,29 @@
   <p data-i18n="h3.c4p">Like-new headlights from $89.</p>
   <a href="#book" class="btn btn-amber btn-lg" data-i18n="hero.cta">Book & reserve your spot</a>
 </div>
-<div class="h3-cue" data-show="-1,0.06" aria-hidden="true"><span data-i18n="h3.cue">Scroll</span><i></i></div>
+<!-- callouts: leader lines + tags pinned to the 3D headlight (positioned by hero3d.js) -->
+<svg class="h3-lines" aria-hidden="true"></svg>
+<div class="h3-tags" aria-hidden="true">
+  <span class="h3-tag" data-tag="t1" data-i18n="h3.t1">UV damage</span>
+  <span class="h3-tag" data-tag="t2" data-i18n="h3.t2">Oxidized coating</span>
+  <span class="h3-tag" data-tag="t3" data-i18n="h3.t3">Dim, scattered light</span>
+  <span class="h3-tag h3-tag-hot" data-tag="t4" data-i18n="h3.t4">Polishing line</span>
+  <span class="h3-tag h3-tag-ok" data-tag="t5" data-i18n="h3.t5">Restored</span>
+  <span class="h3-tag" data-tag="t6" data-i18n="h3.t6">Still oxidized</span>
+  <span class="h3-tag h3-tag-ok" data-tag="t7" data-i18n="h3.t7">UV-sealed lens</span>
+  <span class="h3-tag h3-tag-ok" data-tag="t8" data-i18n="h3.t8">Crystal clear</span>
+  <span class="h3-tag" data-tag="t9" data-i18n="h3.t9">Both headlights included</span>
+</div>
+<!-- progress rail: where the visitor is in the story -->
+<div class="h3-rail" aria-hidden="true">
+  <i class="h3-rail-fill"></i>
+  <span style="--at:.10">01</span><span style="--at:.27">02</span><span style="--at:.52">03</span><span style="--at:.85">04</span>
+</div>
+<!-- persistent "keep scrolling" cue until the end of the animation -->
+<div class="h3-cue" aria-hidden="true">
+  <span class="cue-mouse"><i></i></span>
+  <span class="cue-txt"><b class="cue-a" data-i18n="h3.cue">Scroll</b><b class="cue-b" data-i18n="h3.cue2">Keep scrolling</b></span>
+</div>
 </div>
 </section>
 <script>
