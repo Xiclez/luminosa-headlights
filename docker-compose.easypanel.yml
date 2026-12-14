@@ -33,6 +33,8 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
       ACME_EMAIL: ${ACME_EMAIL:-}
     volumes: [caddy_data:/data, caddy_config:/config]
+    # Only caddy joins Easypanel's network, so Traefik can reach it; everything else stays internal.
+    networks: [default, easypanel]
     depends_on: [api]
 
   api:
@@ -116,3 +118,7 @@ volumes:
   caddy_data:
   caddy_config:
   evolution_instances:
+
+networks:
+  easypanel:
+    external: true
