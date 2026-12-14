@@ -7,7 +7,7 @@
 <meta name="description" content="Mobile headlight restoration in Midland–Odessa, TX. Cars from $89, SUVs from $99, trucks from $109. Book online and we come to you.">
 <meta name="theme-color" content="#09090a">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/og.jpg">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 
 <!-- Open Graph / social previews (WhatsApp, Facebook, iMessage) -->
 <meta property="og:type" content="website">
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=5">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preload" href="assets/3d/mustang.glb" as="fetch" type="model/gltf-binary" crossorigin>
 </head>
@@ -35,7 +35,7 @@
 <!-- ============ NAV ============ -->
 <header class="nav" id="nav">
   <a href="#top" class="brand" aria-label="Luminosa home">
-    <svg class="eyes" viewBox="0 0 120 34" aria-hidden="true"><use href="#eyes"/></svg>
+    <img class="brand-logo" src="assets/logo-128.png" srcset="assets/logo-128.png 1x, assets/logo-256.png 2x" width="42" height="42" alt="">
     <span class="brand-text"><b>LUMINOSA</b><small>Headlight Restoration</small></span>
   </a>
   <nav class="nav-links">
@@ -52,7 +52,7 @@
   </div>
 </header>
 
-<!-- SVG sprite: headlight "eyes" mark -->
+<!-- SVG sprite: gradients + vehicle silhouettes -->
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
@@ -61,16 +61,6 @@
     <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffd27a"/>
     </linearGradient>
-    <symbol id="eyes" viewBox="0 0 120 34">
-      <g fill="none" stroke="url(#chrome)" stroke-width="2.6" stroke-linejoin="round">
-        <path d="M3 4 L46 10 L56 27 L50 31 L22 28 L9 18 Z"/>
-        <path d="M117 4 L74 10 L64 27 L70 31 L98 28 L111 18 Z"/>
-      </g>
-      <g class="eye-light" fill="url(#amber)">
-        <path d="M14 12 L40 15 L46 25 L25 23 Z" opacity=".95"/>
-        <path d="M106 12 L80 15 L74 25 L95 23 Z" opacity=".95"/>
-      </g>
-    </symbol>
     <symbol id="gr-car" viewBox="0 0 220 70"><path d="M10 52 Q12 38 34 35 L70 22 Q90 15 120 16 L150 18 Q170 22 186 34 L206 38 Q214 42 212 52 Z" /><circle cx="55" cy="54" r="11"/><circle cx="170" cy="54" r="11"/></symbol>
     <symbol id="gr-suv" viewBox="0 0 220 70"><path d="M10 54 L12 36 Q14 30 30 29 L52 14 Q58 10 70 10 L160 10 Q172 10 180 22 L188 30 Q208 32 210 42 L210 54 Z" /><circle cx="55" cy="55" r="12"/><circle cx="170" cy="55" r="12"/></symbol>
     <symbol id="gr-truck" viewBox="0 0 220 70"><path d="M8 54 L8 34 Q8 28 20 28 L60 26 L74 8 L128 8 L132 28 L206 28 Q212 28 212 36 L212 54 Z" /><circle cx="52" cy="55" r="12"/><circle cx="172" cy="55" r="12"/></symbol>
@@ -91,7 +81,7 @@
   <p class="kicker reveal"><span class="dot"></span> <span data-i18n="hero.kicker">Mobile headlight restoration · Midland–Odessa, TX</span></p>
 
   <div class="hero-mark reveal">
-    <svg viewBox="0 0 120 34" class="hero-eyes" aria-hidden="true"><use href="#eyes"/></svg>
+    <img class="hero-logo" src="assets/logo-512.webp" width="512" height="512" alt="Luminosa Headlight Restoration logo">
   </div>
   <h1 class="hero-title reveal">LUMINOSA</h1>
   <p class="hero-sub reveal">
@@ -157,7 +147,7 @@
 try{gl=c.getContext("webgl2")}catch(e){}
 if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("on");})();
 </script>
-<script type="module">const h3=document.getElementById("hero3d");if(h3.classList.contains("on"))import("./hero3d.js").catch(()=>h3.classList.remove("on"));</script>
+<script type="module">const h3=document.getElementById("hero3d");if(h3.classList.contains("on"))import("./hero3d.js?v=5").catch(()=>h3.classList.remove("on"));</script>
 
 <div class="hero-stats-wrap">
   <ul class="hero-stats">
@@ -279,7 +269,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   <ol class="steps">
     <li class="reveal"><span class="step-n">01</span><h3 data-i18n="how.1t">Pick a time</h3><p data-i18n="how.1">Choose your vehicle, a day and a time that works for you.</p></li>
     <li class="reveal"><span class="step-n">02</span><h3 data-i18n="how.2t">Reserve with a deposit</h3><p data-i18n="how.2">Pay a small deposit online to lock in your spot. It comes off your total.</p></li>
-    <li class="reveal"><span class="step-n">03</span><h3 data-i18n="how.3t">Get confirmed</h3><p data-i18n="how.3">You get a confirmation by text, WhatsApp and email — plus a reminder the day before.</p></li>
+    <li class="reveal"><span class="step-n">03</span><h3 data-i18n="how.3t">Get confirmed</h3><p data-i18n="how.3">You get your confirmation on WhatsApp — plus a reminder the day before.</p></li>
     <li class="reveal"><span class="step-n">04</span><h3 data-i18n="how.4t">We come to you</h3><p data-i18n="how.4">We restore your headlights at your home or work. You pay the rest when you see the results.</p></li>
   </ol>
 </section>
@@ -311,12 +301,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
           <label><input type="radio" name="veh" value="suv"><span><b data-i18n="price.suv">SUVs</b><em>$99</em></span></label>
           <label><input type="radio" name="veh" value="truck"><span><b data-i18n="price.truck">TRUCKS</b><em>$109</em></span></label>
         </div>
-        <label class="check"><input type="checkbox" id="addFog"> <span data-i18n="bk.fog">Add fog light restoration</span> <em>+$40</em></label>
-        <div class="grid3">
-          <label class="fld"><span data-i18n="bk.year">Year</span><input id="vYear" inputmode="numeric" placeholder="2017"></label>
-          <label class="fld"><span data-i18n="bk.make">Make</span><input id="vMake" placeholder="Toyota"></label>
-          <label class="fld"><span data-i18n="bk.model">Model</span><input id="vModel" placeholder="Camry"></label>
-        </div>
+        <p class="muted small" data-i18n="bk.tapveh">Tap your vehicle to continue.</p>
       </div>
 
       <!-- STEP 2 -->
@@ -337,14 +322,11 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
           <label class="fld"><span data-i18n="bk.city">City</span>
             <select id="cCity"><option>Midland</option><option>Odessa</option><option>West Odessa</option><option>Big Spring</option><option>Andrews</option><option data-i18n="bk.other">Other</option></select></label>
           <label class="fld span2"><span data-i18n="bk.addr">Service address</span><input id="cAddr" autocomplete="street-address" placeholder="123 Main St"></label>
+          <label class="fld span2"><span data-i18n="bk.car">Vehicle — year, make and model (optional)</span><input id="vCar" placeholder="2017 Toyota Camry"></label>
           <label class="fld span2"><span data-i18n="bk.notes">Notes (gate code, parking, etc.)</span><textarea id="cNotes" rows="2"></textarea></label>
         </div>
-        <p class="lbl" data-i18n="bk.notify">Send my confirmation by</p>
-        <div class="chips">
-          <label><input type="checkbox" checked value="sms"><span>SMS</span></label>
-          <label><input type="checkbox" checked value="wa"><span>WhatsApp</span></label>
-          <label><input type="checkbox" checked value="email"><span>Email</span></label>
-        </div>
+        <label class="check"><input type="checkbox" id="addFog"> <span data-i18n="bk.fog">Add fog light restoration</span> <em>+$40</em></label>
+        <label class="check consent"><input type="checkbox" id="cOptIn"> <span data-i18n="bk.optin">Send me occasional offers on WhatsApp. Reply STOP anytime to opt out.</span></label>
       </div>
 
       <!-- STEP 4 -->
@@ -353,13 +335,10 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
         <div class="pay">
           <div class="summary" id="summary"></div>
           <div class="card-form">
-            <div class="demo-flag" data-i18n="bk.demo">DEMO MODE — no real charge. Use any test card (e.g. 4242 4242 4242 4242).</div>
-            <label class="fld"><span data-i18n="bk.card">Card number</span><input id="pCard" inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19"></label>
-            <div class="grid2">
-              <label class="fld"><span data-i18n="bk.exp">Expiry</span><input id="pExp" placeholder="12 / 28" maxlength="7"></label>
-              <label class="fld"><span>CVC</span><input id="pCvc" placeholder="123" maxlength="4"></label>
-            </div>
-            <p class="muted tiny" data-i18n="bk.secure">🔒 Payments secured by Stripe. Card details never touch our servers.</p>
+            <div id="stripeEl"></div>
+            <div class="pay-or" id="payOr"><span data-i18n="bk.or">or</span></div>
+            <div id="paypalEl"></div>
+            <p class="muted tiny" data-i18n="bk.secure">🔒 Secure checkout by Stripe &amp; PayPal. Card details never touch our servers.</p>
           </div>
         </div>
       </div>
@@ -368,8 +347,8 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
       <div class="bk-pane" data-pane="5">
         <div class="done">
           <div class="done-l">
-            <span class="ok">✓</span>
-            <h3 class="bk-h" data-i18n="bk.thanks">You’re booked!</h3>
+            <span class="ok" id="doneIcon">✓</span>
+            <h3 class="bk-h" id="doneTitle" data-i18n="bk.thanks">You’re booked!</h3>
             <p class="lead" id="doneText"></p>
             <div class="code-box"><span class="muted tiny" data-i18n="bk.code">BOOKING CODE</span><b id="doneCode">LUM-0000</b></div>
             <div class="row-gap">
@@ -440,40 +419,30 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
       <a href="https://www.facebook.com/share/1dSUPb9HLy/" target="_blank" rel="noopener">Facebook</a>
     </div>
     <div>
-      <p class="lbl" data-i18n="foot.owner">Owner</p>
-      <button class="link" id="openAdmin" data-i18n="foot.panel">Open dashboard (demo)</button>
+      <p class="lbl" data-i18n="foot.owner">Team</p>
+      <a class="link" href="/admin/" data-i18n="foot.panel">Team login</a>
     </div>
   </div>
-  <div class="foot-bottom"><span>© 2026 Luminosa Headlight Restoration</span><span class="credit">3D models: <a href="https://sketchfab.com/3d-models/ford-mustang-gt-500-with-pro-rig-for-free-f26a29f766844f46910547d6d2cc291d" target="_blank" rel="noopener">“Ford Mustang GT500”</a> by <a href="https://sketchfab.com/NoObStUfFs" target="_blank" rel="noopener">NoOb StUfFs</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="https://sketchfab.com/3d-models/toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc" target="_blank" rel="noopener">“Toyota Corolla 2020”</a> by ItsDiyor · CC BY 4.0 · <a href="https://sketchfab.com/3d-models/2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df" target="_blank" rel="noopener">“2023 Toyota RAV4 Hybrid”</a> by Ddiaz Design · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <a href="https://sketchfab.com/3d-models/ford-f150-raptor-5bde9684bf6d40e0902ee8e482ad1063" target="_blank" rel="noopener">“Ford F150 Raptor”</a> by Outlaw Games · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></span><span data-i18n="foot.proto">Prototype by Fadex Labs — demo only, no real bookings or payments</span></div>
+  <div class="foot-bottom"><span>© 2026 Luminosa Headlight Restoration</span><span class="credit">3D models: <a href="https://sketchfab.com/3d-models/ford-mustang-gt-500-with-pro-rig-for-free-f26a29f766844f46910547d6d2cc291d" target="_blank" rel="noopener">“Ford Mustang GT500”</a> by <a href="https://sketchfab.com/NoObStUfFs" target="_blank" rel="noopener">NoOb StUfFs</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="https://sketchfab.com/3d-models/toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc" target="_blank" rel="noopener">“Toyota Corolla 2020”</a> by ItsDiyor · CC BY 4.0 · <a href="https://sketchfab.com/3d-models/2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df" target="_blank" rel="noopener">“2023 Toyota RAV4 Hybrid”</a> by Ddiaz Design · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <a href="https://sketchfab.com/3d-models/ford-f150-raptor-5bde9684bf6d40e0902ee8e482ad1063" target="_blank" rel="noopener">“Ford F150 Raptor”</a> by Outlaw Games · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></span><span data-i18n="foot.proto">Built by Fadex Labs</span></div>
 </footer>
 
-<!-- Floating demo pill -->
-<button class="demo-pill" id="demoPill">◉ <span data-i18n="demo.pill">Prototype · Owner dashboard</span></button>
-
-<!-- ============ OWNER DASHBOARD (DEMO) ============ -->
-<div class="admin" id="admin" aria-hidden="true">
-  <div class="admin-panel" role="dialog" aria-label="Owner dashboard">
-    <div class="admin-head">
-      <div class="brand"><svg class="eyes" viewBox="0 0 120 34"><use href="#eyes"/></svg><span class="brand-text"><b data-i18n="adm.title">DASHBOARD</b><small data-i18n="adm.sub">Appointments & deposits</small></span></div>
-      <button class="sq" id="closeAdmin" aria-label="Close">✕</button>
+<!-- Price disclaimer: shown once the vehicle is picked, before the booking form -->
+<div class="pm" id="priceModal" aria-hidden="true">
+  <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+    <p class="pm-veh" id="pmVeh"></p>
+    <h3 class="pm-title" id="pmTitle" data-i18n="pm.title">A quick note on pricing</h3>
+    <p data-i18n="pm.body">Our prices are based on standard-size headlights. Some models have larger or smaller lenses, so your final price may vary slightly.</p>
+    <p data-i18n="pm.body2">One of our specialists will confirm your exact total on WhatsApp before your appointment — no surprises.</p>
+    <label class="check pm-ack"><input type="checkbox" id="pmAck"> <span data-i18n="pm.ack">I understand and want to continue</span></label>
+    <div class="pm-actions">
+      <button class="btn btn-ghost" id="pmBack" data-i18n="pm.back">Back</button>
+      <button class="btn btn-amber" id="pmGo" disabled data-i18n="pm.go">Continue</button>
     </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="admin-cols">
-      <div>
-        <p class="lbl" data-i18n="adm.upcoming">Upcoming appointments</p>
-        <div class="appts" id="appts"></div>
-      </div>
-      <div>
-        <p class="lbl" data-i18n="adm.log">Notifications sent</p>
-        <div class="log" id="log"></div>
-      </div>
-    </div>
-    <p class="muted tiny" data-i18n="adm.note">Prototype: data lives in this browser only. In the real version this connects to Stripe, Twilio/WhatsApp Business and email, and you get a push alert for every new booking.</p>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

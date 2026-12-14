@@ -1,0 +1,74 @@
+/** API client: short-lived access token in memory, refresh token in an httpOnly cookie. */
+export type User = {
+  id: string; email: string; name: string; role: string; mfaEnabled: boolean; mustChangePassword?: boolean; tenantId: string | null;
+  tenant: { name: string; slug: string } | null; permissions: string[];
+};
+
+let accessToken: string | null = null;
+let refreshing: Promise<boolean> | null = null;
+export const getToken = () => accessToken;
+export const setToken = (t: string | null) => { accessToken = t; };
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public body?: any) { super(message); }
+}
+
+async function refresh(): Promise<boolean> {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
+    .then(async (r) => {
+      if (!r.ok) return false;
+      const d = await r.json();
+      accessToken = d.accessToken;
+      onUser?.(d.user);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => setTimeout(() => (refreshing = null), 0));
+  return refreshing;
+}
+
+let onUser: ((u: User | null) => void) | null = null;
+export const subscribeUser = (fn: (u: User | null) => void) => { onUser = fn; };
+
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; retry?: boolean } = {}): Promise<T> {
+  const r = await fetch(`/api${path}`, {
+    method: opts.method ?? (opts.body ? "POST" : "GET"),
+    credentials: "include",
+    headers: {
+      ...(opts.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+  if (r.status === 401 && opts.retry !== false && !path.startsWith("/auth/")) {
+    if (await refresh()) return api(path, { ...opts, retry: false });
+    accessToken = null;
+    onUser?.(null);
+  }
+  const data = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) throw new ApiError(r.status, data?.error ?? r.statusText, data);
+  return data as T;
+}
+
+export const tryRestoreSession = refresh;
+
+export const money = (cents: number | null | undefined) =>
+  ((cents ?? 0) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+export const STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: "Pendiente de pago", CONFIRMED: "Confirmada", ON_THE_WAY: "En camino", IN_PROGRESS: "En proceso",
+  COMPLETED: "Terminada", CANCELLED: "Cancelada", NO_SHOW: "No se presentó",
+};
+
+/** Live events from the API (SSE). Reconnects with a fresh token. */
+export function subscribeEvents(handler: (e: { type: string; data: any }) => void) {
+  let es: EventSource | null = null, closed = false, timer: number | undefined;
+  const open = () => {
+    if (closed || !accessToken) { timer = window.setTimeout(open, 3000); return; }
+    es = new EventSource(`/api/admin/events?token=${encodeURIComponent(accessToken)}`);
+    es.onmessage = (m) => { try { handler(JSON.parse(m.data)); } catch {} };
+    es.onerror = () => { es?.close(); timer = window.setTimeout(async () => { await refresh(); open(); }, 4000); };
+  };
+  open();
+  return () => { closed = true; es?.close(); clearTimeout(timer); };
+}

@@ -15,7 +15,7 @@ const canvas = root.querySelector(".gr-canvas");
 const MODELS = {
   car: { url: "assets/3d/car.glb", length: 4.5, yaw: 0 },
   suv: { url: "assets/3d/suv.glb", length: 4.6, yaw: 0 },
-  truck: { url: "assets/3d/truck.glb", length: 5.3, yaw: 0 },
+  truck: { url: "assets/3d/truck.glb", length: 5.3, yaw: Math.PI }, // model ships facing backwards
 };
 const ORDER = ["car", "suv", "truck"];
 
@@ -145,7 +145,10 @@ async function boot() {
   show(want);
 
   /* --- drag to spin, otherwise a slow showroom rotation --- */
-  let spin = -0.6, vel = 0, drag = null;
+  const FRONT = -0.6; // three-quarter front view
+  let spin = FRONT, vel = 0, drag = null;
+  // the closest angle to `spin` that shows the nose (so a vehicle never enters backwards)
+  const facing = () => FRONT + Math.round((spin - FRONT) / (Math.PI * 2)) * Math.PI * 2;
   const auto = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.18;
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
@@ -201,6 +204,7 @@ async function boot() {
         if (incoming) incoming.visible = false;
       } else {
         if (shown && shown !== incoming) { scene.remove(shown); shown.position.x = 0; }
+        if (shown !== incoming) { spin = facing(); vel = 0; } // new vehicle rolls in nose-first
         shown = incoming;
         const t = easeOut((swapT - 0.5) / 0.5); // enter
         shown.visible = true;

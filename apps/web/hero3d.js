@@ -1,4 +1,5 @@
-/* Scroll-driven 3D hero: a yellowed headlight is restored, flies back into the car and lights up.
+/* Scroll-driven 3D hero: a yellowed headlight is restored, flies back into the car, lights up,
+   and the car drives toward the viewer.
    Model: "Ford Mustang Gt 500 With pro Rig FOR FREE!" by NoOb StUfFs — CC BY 4.0 (credited in footer). */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -107,30 +108,39 @@ const hazeShader = {
     float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<5;i++){ v += a*noise(p); p *= 2.03; a *= 0.5; } return v; }
     void main(){
       float n = fbm(vUv * vec2(7.0, 3.5));
+      float cloud = fbm(vUv * vec2(2.6, 1.4) + 3.1);                 // big milky blotches
       float grit = fbm(vUv * vec2(40.0, 20.0) + 7.0);
+      // crazing: a web of fine cracks in the UV-damaged clear coat
+      float craze = 1.0 - smoothstep(0.0, 0.035, abs(noise(vUv * vec2(55.0, 26.0)) - 0.5));
+      craze *= smoothstep(0.35, 0.7, fbm(vUv * vec2(9.0, 5.0) + 11.0));
       float edge = uWipe * 1.25 - 0.12 + (n - 0.5) * 0.1;          // ragged polishing line
       float dirty = smoothstep(edge - 0.05, edge, vUv.x);
       float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vView))), 2.0);
-      vec3 yel = mix(vec3(0.62, 0.40, 0.06), vec3(0.95, 0.74, 0.28), n);
-      float a = uHaze * dirty * clamp((0.62 + 0.35 * n) * (0.85 + 0.25 * grit) + fres * 0.25, 0.0, 0.97);
+      // oxidized polycarbonate: chalky, milky haze tinted yellow-brown, darker where it's worst
+      vec3 yel = mix(vec3(0.55, 0.33, 0.04), vec3(0.90, 0.64, 0.16), n);
+      vec3 milk = vec3(0.84, 0.70, 0.42);
+      vec3 col = mix(yel, milk, 0.18 + 0.30 * cloud);
+      col *= 0.78 + 0.30 * grit;
+      col += craze * vec3(0.20, 0.16, 0.08) + fres * vec3(0.22, 0.17, 0.08);
+      float a = uHaze * dirty * clamp(0.80 + 0.16 * cloud + 0.10 * grit + craze * 0.1 + fres * 0.2, 0.0, 0.985);
       float line = exp(-pow((vUv.x - edge) * 26.0, 2.0)) * step(0.002, uWipe) * step(uWipe, 0.998);
-      gl_FragColor = vec4(yel + line * vec3(2.2, 2.0, 1.7), max(a, line * 0.85));
+      gl_FragColor = vec4(col + line * vec3(2.2, 2.0, 1.7), max(a, line * 0.85));
       #include <colorspace_fragment>
     }`,
 };
 
 /* ---------- light beams (the model ships two cone meshes) ---------- */
 const beamShader = {
-  uniforms: { uL: { value: 0 } },
+  uniforms: { uL: { value: 0 }, uOff: { value: 0 } },
   vertexShader: /* glsl */ `
     varying vec3 vW; varying vec3 vN; varying vec3 vView;
     void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
       vN = normalize(mat3(modelMatrix) * normal); vView = cameraPosition - w.xyz;
       gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: /* glsl */ `
-    uniform float uL; varying vec3 vW; varying vec3 vN; varying vec3 vView;
+    uniform float uL, uOff; varying vec3 vW; varying vec3 vN; varying vec3 vView;
     void main(){
-      float along = 1.0 - smoothstep(3.7, 11.0, vW.z);
+      float along = 1.0 - smoothstep(3.7 + uOff, 11.0 + uOff, vW.z);
       float soft = pow(abs(dot(normalize(vN), normalize(vView))), 1.4);
       gl_FragColor = vec4(vec3(1.0, 0.96, 0.88), uL * 0.07 * along * soft);
     }`,
@@ -155,7 +165,10 @@ async function boot() {
   const draco = new DRACOLoader().setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
   const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(MODEL);
   const car = gltf.scene;
-  scene.add(car);
+  // everything that belongs to the car moves together in the final drive-in
+  const vehicle = new THREE.Group();
+  scene.add(vehicle);
+  vehicle.add(car);
   fixRig(car);
   car.updateMatrixWorld(true);
 
@@ -176,7 +189,7 @@ async function boot() {
   const home = hlBox.getCenter(new THREE.Vector3());
   const hl = new THREE.Group();
   hl.position.copy(home);
-  scene.add(hl);
+  vehicle.add(hl);
 
   const hlMats = {};
   let lensGeo = null;
@@ -212,7 +225,7 @@ async function boot() {
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(5, 7), new THREE.MeshBasicMaterial({ map: radialTexture([[0, "rgba(255,244,225,.9)"], [0.5, "rgba(255,230,190,.25)"], [1, "rgba(0,0,0,0)"]]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(0, 0.005, 6.2);
-  scene.add(pool);
+  vehicle.add(pool);
 
   if (beams) {
     beams.material = new THREE.ShaderMaterial({ ...beamShader, uniforms: THREE.UniformsUtils.clone(beamShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -236,6 +249,11 @@ async function boot() {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
+  // front bumper (the light-beam cones stick out far ahead of the car, so they don't count)
+  const bodyBox = new THREE.Box3();
+  car.traverse((o) => { if (o.isMesh && o !== beams) bodyBox.expandByObject(o); });
+  const FRONT_Z = bodyBox.max.z;
+
   /* --- layout --- */
   const float = home.clone().add(new THREE.Vector3(-0.1, 0.2, 3.4));
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -244,7 +262,8 @@ async function boot() {
     [0.0, float.clone().add(V(0.5, 0.12, 1.8)), float.clone().add(V(0, -0.2, 0)), 0.85],
     [0.45, float.clone().add(V(-0.3, 0.05, 1.3)), float.clone().add(V(-0.2, -0.1, 0)), 0.85],
     [0.76, V(3.5, 1.4, 8.3), V(0.25, 0.68, 2.3), 1.6],
-    [1.0, V(0, 1.05, 10.2), V(0, 0.68, 2.4), 1.6], // dead-on front view
+    [0.88, V(0, 1.05, 10.2), V(0, 0.68, 2.4), 1.6], // dead-on front view, then the car drives in
+    [1.0, V(0, 1.05, 10.2), V(0, 0.68, 2.4), 1.6],
   ];
   let aspect = 1, W = 1, H = 1;
   function resize() {
@@ -260,6 +279,9 @@ async function boot() {
   resize();
 
   const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
+  const hlSize = hlBox.getSize(new THREE.Vector3());
+  const HL_SPAN = Math.max(hlSize.x, hlSize.z) * 1.35; // headlight + a little air (it turns while floating)
+  const hlWorld = new THREE.Vector3();
   function placeCamera(p) {
     let i = 0;
     while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
@@ -267,8 +289,19 @@ async function boot() {
     const t = ease(clamp((p - pa) / (pb - pa)));
     tmpT.lerpVectors(Ta, Tb, t);
     tmpP.lerpVectors(Pa, Pb, t);
-    const fit = Math.max(1, lerp(Fa, Fb, t) / aspect);
-    camera.position.copy(tmpT).addScaledVector(tmpP.sub(tmpT), Math.min(fit, 3));
+    let fit = Math.max(1, lerp(Fa, Fb, t) / aspect);
+    // Portrait phones, headlight phase: the desktop framing parks the lens on the right (text on the left)
+    // and crops it. Center on the headlight and back off until its whole width fits the screen.
+    const narrow = aspect < 1 ? 1 - ss(0.46, 0.62, p) : 0;
+    if (narrow > 0) {
+      hl.getWorldPosition(hlWorld);
+      tmpT.x = lerp(tmpT.x, hlWorld.x, narrow);
+      tmpT.z = lerp(tmpT.z, hlWorld.z, narrow);
+      const dist = tmpP.distanceTo(tmpT);
+      const need = HL_SPAN / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+      fit = lerp(fit, Math.max(fit, need / dist), narrow);
+    }
+    camera.position.copy(tmpT).addScaledVector(tmpP.sub(tmpT), Math.min(fit, 4.5));
     camera.lookAt(tmpT);
   }
 
@@ -291,6 +324,7 @@ async function boot() {
   }
   const onLens = (u, v) => hl.localToWorld(lens(clamp(u, 0.04, 0.96), v).clone());
   const otherHome = new THREE.Vector3(-home.x, home.y, home.z); // the car is symmetric about x = 0
+  const onCar = (v) => vehicle.localToWorld(v.clone());
   let edge = 0; // where the polishing line currently is (lens u)
   // [show from, to, anchor, label offset in px (desktop)]
   const TAGS = {
@@ -301,11 +335,11 @@ async function boot() {
     t5: [0.31, 0.46, () => onLens(edge - 0.25, 0.4), [-170, 70]],
     t6: [0.31, 0.43, () => onLens(edge + 0.25, 0.6), [170, 90]],
     t7: [0.54, 0.74, () => onLens(0.5, 0.5), [160, -100]],
-    t8: [0.87, 9, () => home.clone(), [110, -130]],
-    t9: [0.89, 9, () => otherHome.clone(), [-110, -130]],
+    t8: [0.84, 0.93, () => onCar(home), [110, -130]],
+    t9: [0.85, 0.93, () => onCar(otherHome), [-110, -130]],
   };
   // each caption is wired to the spot it talks about
-  const CAP_ANCHORS = [() => onLens(0.5, 0.5), () => onLens(edge, 0.55), () => hl.getWorldPosition(new THREE.Vector3()), () => home.clone()];
+  const CAP_ANCHORS = [() => onLens(0.5, 0.5), () => onLens(edge, 0.55), () => hl.getWorldPosition(new THREE.Vector3()), () => onCar(home)];
   const capEls = [...root.querySelectorAll(".h3-cap")];
   const svg = root.querySelector(".h3-lines");
   const NS = "http://www.w3.org/2000/svg";
@@ -323,7 +357,7 @@ async function boot() {
   const show = (els, on) => els.forEach((e) => (e.style.visibility = on ? "visible" : "hidden"));
 
   function updateCallouts(p, time) {
-    hl.updateMatrixWorld();
+    vehicle.updateMatrixWorld();
     camera.updateMatrixWorld();
     const k = W < 760 ? 0.5 : 1; // shorter leaders on phones
     const pulse = 1 + Math.sin(time * 4) * 0.25;
@@ -373,7 +407,7 @@ async function boot() {
   readScroll();
 
   function update(p, time) {
-    // 0.08–0.45 restore · 0.45–0.74 fly in + car reveal · 0.76–0.86 lights on
+    // 0.08–0.45 restore · 0.45–0.74 fly in + car reveal · 0.76–0.86 lights on · 0.88–1 drives toward us
     const wipe = ss(0.08, 0.44, p);
     const fly = ease(ss(0.46, 0.74, p));
     const reveal = ss(0.5, 0.74, p);
@@ -381,7 +415,11 @@ async function boot() {
     if (p > 0.76 && p < 0.81) L *= (Math.sin(p * 900) > -0.2 ? 1 : 0.25); // ignition flicker
 
     haze.uniforms.uWipe.value = wipe;
-    hlMats["window.001"].opacity = lerp(0.3, 0.1, wipe);
+    // the lens itself goes from frosted to glass as it's restored
+    const lensM = hlMats["window.001"];
+    lensM.opacity = lerp(0.55, 0.1, wipe);
+    lensM.roughness = lerp(0.75, 0.04, wipe);
+    lensM.clearcoat = lerp(0.1, 1, wipe);
 
     // headlight: idle sway while floating, then dock into its socket
     const idle = (1 - fly) * Math.sin(time * 0.6) * 0.06;
@@ -397,7 +435,7 @@ async function boot() {
     for (const [name, m] of Object.entries(hlMats)) {
       if (!LIGHT_MATS.has(name)) continue;
       m.emissive.copy(amber).lerp(white, wipe);
-      m.emissiveIntensity = lerp(lerp(0.6, 0.2, wipe), 4.5, L);
+      m.emissiveIntensity = lerp(lerp(0.35, 0.2, wipe), 4.5, L);
     }
     // the car emerges from the dark, then its other headlight switches on too
     const r = Math.pow(reveal, 2.5);
@@ -414,6 +452,18 @@ async function boot() {
     placeCamera(p);
     // camera breathes a little so the frame never feels frozen — settles once the car faces us
     camera.position.x += Math.sin(time * 0.25) * 0.03 * (0.4 + L) * (1 - ss(0.86, 0.98, p));
+
+    // final beat: the car rolls toward the viewer until its headlights fill the frame.
+    // Stop distance adapts to the screen so the nose never clips on narrow phones.
+    const drive = ease(ss(0.88, 1.0, p));
+    const stopAt = Math.max(2.9, 3.4 / aspect);           // camera → front bumper at the end
+    const dz = Math.max(0, camera.position.z - FRONT_Z - stopAt);
+    vehicle.position.z = drive * dz;
+    // engine idle + suspension: a faint shimmy while rolling, settling as it stops
+    const rolling = Math.sin(Math.PI * ss(0.88, 1.0, p));
+    vehicle.position.y = (Math.sin(time * 23) * 0.004 + Math.sin(time * 3.1) * 0.006) * rolling;
+    vehicle.rotation.x = -0.012 * rolling;                // nose dips slightly as it brakes
+    if (beams) beams.material.uniforms.uOff.value = vehicle.position.z;
 
     for (const el of caps) {
       const [a, b] = el.dataset.show.split(",").map(Number);

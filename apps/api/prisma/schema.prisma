@@ -1,0 +1,331 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- tenants & access ----------
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  domains   String[] // hostnames that resolve to this tenant's public site
+  timezone  String   @default("America/Chicago")
+  currency  String   @default("usd")
+  phone     String?
+  email     String?
+  // booking rules: { depositCents, slots: ["09:00",...], closedWeekdays: [0], bookingWindowDays, slotMinutes }
+  settings  Json     @default("{}")
+
+  whatsappInstance String? @unique // Evolution API instance name
+  whatsappNumber   String?
+  whatsappState    String  @default("disconnected")
+
+  stripeAccountId String? @unique
+  stripeStatus    String  @default("not_connected") // not_connected | onboarding | active | restricted
+  platformFeeBps  Int     @default(0) // platform fee on each Stripe payment, in basis points
+
+  paypalClientId     String?
+  paypalSecretEnc    String? // AES-GCM encrypted
+  paypalEnv          String  @default("sandbox")
+  paypalWebhookId    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  services      Service[]
+  customers     Customer[]
+  bookings      Booking[]
+  payments      Payment[]
+  conversations Conversation[]
+  campaigns     Campaign[]
+  templates     MessageTemplate[]
+  auditLogs     AuditLog[]
+  blocks        AvailabilityBlock[]
+}
+
+enum Role {
+  SUPERADMIN // platform operator (no tenant)
+  OWNER
+  ADMIN
+  MANAGER
+  AGENT
+  TECHNICIAN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  tenantId      String?
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email         String    @unique
+  name          String
+  passwordHash  String
+  role          Role      @default(AGENT)
+  permissions   String[]  // extra grants on top of the role defaults
+  revoked       String[]  // grants removed from the role defaults
+  active        Boolean   @default(true)
+  mfaSecretEnc  String?
+  mfaEnabled    Boolean   @default(false)
+  recoveryCodes String[]  // argon2 hashes, single use
+  mustChangePassword Boolean @default(false) // temp password issued by an admin
+  failedLogins  Int       @default(0)
+  lockedUntil   DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  bookings      Booking[]      @relation("assignee")
+  conversations Conversation[] @relation("convAssignee")
+  messages      Message[]
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId    String?
+  action    String
+  target    String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+// ---------- availability exceptions ----------
+
+/** Time off: whole days (startTime null) or a time range on each day of the range. Dates are tenant-local. */
+model AvailabilityBlock {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  startDate   String   // YYYY-MM-DD, inclusive
+  endDate     String   // YYYY-MM-DD, inclusive
+  startTime   String?  // HH:mm — null means the whole day
+  endTime     String?  // HH:mm, exclusive
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, startDate])
+}
+
+// ---------- catalog & bookings ----------
+
+model Service {
+  id          String  @id @default(cuid())
+  tenantId    String
+  tenant      Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  key         String  // car | suv | truck | fog ...
+  nameEn      String
+  nameEs      String
+  priceCents  Int
+  durationMin Int     @default(60)
+  isAddon     Boolean @default(false)
+  active      Boolean @default(true)
+  sort        Int     @default(0)
+
+  bookings Booking[]
+
+  @@unique([tenantId, key])
+}
+
+model Customer {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  phone       String    // E.164
+  email       String?
+  lang        String    @default("en")
+  tags        String[]
+  marketingOptIn Boolean @default(false) // only with explicit consent (TCPA)
+  optInAt     DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  bookings      Booking[]
+  conversations Conversation[]
+
+  @@unique([tenantId, phone])
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  ON_THE_WAY
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  tenantId     String
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code         String        @unique
+  customerId   String
+  customer     Customer      @relation(fields: [customerId], references: [id])
+  serviceId    String
+  service      Service       @relation(fields: [serviceId], references: [id])
+  addons       Json          @default("[]") // [{key, nameEn, priceCents}]
+  vehicle      String?
+  address      String
+  city         String?
+  notes        String?
+  startsAt     DateTime
+  endsAt       DateTime
+  status       BookingStatus @default(PENDING_PAYMENT)
+  totalCents   Int
+  depositCents Int
+  paidCents    Int           @default(0)
+  assigneeId   String?
+  assignee     User?         @relation("assignee", fields: [assigneeId], references: [id])
+  holdExpiresAt DateTime?     // unpaid bookings release the slot after this
+  alert        String?       // needs owner attention, e.g. paid after the slot was taken
+  rating       Int?          // 1–5 reply to the review request
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  payments Payment[]
+
+  @@index([tenantId, startsAt])
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id               String          @id @default(cuid())
+  tenantId         String
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bookingId        String?
+  booking          Booking?        @relation(fields: [bookingId], references: [id])
+  provider         PaymentProvider
+  providerRef      String          // payment_intent id / paypal order id
+  method           String?         // card | apple_pay | google_pay | link | cashapp | paypal | venmo
+  status           PaymentStatus   @default(PENDING)
+  amountCents      Int
+  feeCents         Int             @default(0) // processor fee (Stripe / PayPal)
+  platformFeeCents Int             @default(0) // our application fee
+  refundedCents    Int             @default(0)
+  netCents         Int             @default(0) // what the business keeps
+  paidAt           DateTime?
+  raw              Json?
+  createdAt        DateTime        @default(now())
+
+  @@unique([provider, providerRef])
+  @@index([tenantId, paidAt])
+}
+
+// ---------- messaging (WhatsApp via Evolution API) ----------
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  CLOSED
+}
+
+model Conversation {
+  id            String             @id @default(cuid())
+  tenantId      String
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  status        ConversationStatus @default(OPEN)
+  assigneeId    String?
+  assignee      User?              @relation("convAssignee", fields: [assigneeId], references: [id])
+  unread        Int                @default(0)
+  lastMessageAt DateTime           @default(now())
+  lastPreview   String?
+
+  messages Message[]
+
+  @@unique([tenantId, customerId])
+  @@index([tenantId, lastMessageAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      String       // in | out
+  kind           String       @default("text") // text | image | audio | document | system
+  body           String
+  waId           String?      @unique
+  status         String       @default("sent") // queued | sent | delivered | read | failed
+  source         String       @default("manual") // manual | automation | campaign | customer
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id])
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageTemplate {
+  id       String  @id @default(cuid())
+  tenantId String
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  key      String  // booking_confirmed | reminder_24h | on_the_way | completed_invoice | review_request
+  bodyEn   String
+  bodyEs   String
+  enabled  Boolean @default(true)
+
+  @@unique([tenantId, key])
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  tenantId    String
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  body        String   // Spanish (or only) version
+  bodyEn      String?  // English version for customers with lang=en
+  audience    Json           @default("{}") // { tags?: string[], lastBookingBeforeDays?: number, lang?: "en"|"es" }
+  status      CampaignStatus @default(DRAFT)
+  scheduledAt DateTime?
+  sentCount   Int            @default(0)
+  failedCount Int            @default(0)
+  totalCount  Int            @default(0)
+  createdById String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
