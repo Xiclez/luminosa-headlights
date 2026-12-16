@@ -9,6 +9,8 @@ export const connection = { url: env.REDIS_URL };
 export const notifyQueue = new Queue("notify", { connection });
 /** campaigns: fan-out of promotional broadcasts, throttled in the worker */
 export const campaignQueue = new Queue("campaigns", { connection });
+/** media: transcode uploaded videos for the public site */
+export const mediaQueue = new Queue("media", { connection });
 
 /** Real-time events for the admin panel (SSE). One channel per tenant. */
 export const publish = (tenantId: string, type: string, data: unknown) =>

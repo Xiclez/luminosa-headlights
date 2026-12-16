@@ -11,6 +11,7 @@ import Customers from "./pages/Customers";
 import Campaigns from "./pages/Campaigns";
 import Team from "./pages/Team";
 import Settings from "./pages/Settings";
+import Media from "./pages/Media";
 import "./styles.css";
 
 function Guard() {
@@ -29,6 +30,7 @@ function Guard() {
         <Route path="customers" element={<Customers />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="team" element={<Team />} />
+        <Route path="media/:kind?" element={<Media />} />
         <Route path="settings/:tab?" element={<Settings />} />
         <Route path="*" element={<Navigate to={home} replace />} />
       </Route>

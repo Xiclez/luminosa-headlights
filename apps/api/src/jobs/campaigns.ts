@@ -36,7 +36,8 @@ export async function runCampaign(campaignId: string) {
     try {
       const text = r.lang === "en" && c.bodyEn ? c.bodyEn : c.body;
       const body = render(text, { first: r.name.split(" ")[0], name: r.name });
-      await sendToCustomer({ tenantId: c.tenantId, customerId: r.id, body, source: "campaign" });
+      // promos stay on text channels: bulk email would need a one-click unsubscribe (CAN-SPAM)
+      await sendToCustomer({ tenantId: c.tenantId, customerId: r.id, body, source: "campaign", channels: ["sms", "whatsapp"] });
       sent++;
     } catch {
       failed++;

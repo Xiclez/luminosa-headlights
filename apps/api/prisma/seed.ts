@@ -22,7 +22,7 @@ const services = [
   { key: "car", nameEn: "Cars", nameEs: "Autos", priceCents: 8900, durationMin: 60, sort: 1 },
   { key: "suv", nameEn: "SUVs", nameEs: "SUVs", priceCents: 9900, durationMin: 60, sort: 2 },
   { key: "truck", nameEn: "Trucks", nameEs: "Trocas", priceCents: 10900, durationMin: 75, sort: 3 },
-  { key: "fog", nameEn: "Fog light restoration", nameEs: "Restauración de faros de niebla", priceCents: 4000, durationMin: 15, sort: 10, isAddon: true },
+  { key: "fog", nameEn: "Fog light restoration", nameEs: "Restauración de faros de niebla", priceCents: 2000, durationMin: 15, sort: 10, isAddon: true },
 ];
 for (const s of services) {
   await db.service.upsert({ where: { tenantId_key: { tenantId: tenant.id, key: s.key } }, create: { ...s, tenantId: tenant.id }, update: {} });

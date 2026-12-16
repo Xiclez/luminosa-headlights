@@ -15,7 +15,7 @@ const TABS = [
   { key: "account", label: "Mi cuenta", perm: null },
 ];
 // old links (bookmarks, Stripe return URL) keep working
-const ALIASES: Record<string, string> = { availability: "business", services: "business", whatsapp: "connections", payments: "connections", security: "account" };
+const ALIASES: Record<string, string> = { availability: "business", services: "business", whatsapp: "connections", payments: "connections", email: "connections", security: "account" };
 
 export default function Settings() {
   const { can } = useAuth();
@@ -37,7 +37,7 @@ export default function Settings() {
         </>
       )}
       {tab === "messages" && <Templates />}
-      {tab === "connections" && <><WhatsApp /><Payments /></>}
+      {tab === "connections" && <><Email /><Sms /><WhatsApp /><Payments /></>}
       {tab === "account" && <Security />}
     </>
   );
@@ -142,14 +142,14 @@ const TPL: Record<string, { label: string; when: string }> = {
   review_thanks_good: { label: "Gracias + link de reseña", when: "si califica con 4 o 5" },
   review_thanks_bad: { label: "Gracias + te contactamos", when: "si califica con 1, 2 o 3 (y te avisamos a ti)" },
   booking_cancelled: { label: "Cancelación", when: "al cancelar la cita" },
-  recall_12m: { label: "Resellado al año", when: "12 meses después, solo a quien aceptó promociones" },
+  recall_12m: { label: "Seguimiento al año", when: "12 meses después, solo a quien aceptó promociones" },
 };
 function Templates() {
   const { data, reload } = useApi<any[]>("/admin/templates");
   return (
     <>
       <p className="muted small help">
-        Estos mensajes se envían solos por WhatsApp en cada paso de la cita. Escribe el texto y <b>arrastra las tarjetas</b> (Nombre, Fecha, Dirección…)
+        Estos mensajes se envían solos en cada paso de la cita, por el medio que eligió cada cliente (mensaje de texto o correo). Escribe el texto y <b>arrastra las tarjetas</b> (Nombre, Fecha, Dirección…)
         al lugar del mensaje donde quieras que aparezca ese dato: se rellena automáticamente para cada cliente. Cada cliente lo recibe en su idioma.
       </p>
       {data?.map((t) => <TemplateCard key={t.key} t={t} onSaved={reload} />)}
@@ -195,6 +195,64 @@ function TemplateCard({ t, onSaved }: { t: any; onSaved: () => void }) {
   );
 }
 
+// ---------------- Email (Gmail) ----------------
+
+const GMAIL_BACK: Record<string, [string, string]> = {
+  done: ["pos", "Gmail conectado ✓"],
+  cancelled: ["err", "Se canceló la conexión con Google."],
+  error: ["err", "Google no completó la conexión. Inténtalo de nuevo y acepta el permiso de enviar correos."],
+  expired: ["err", "El enlace expiró. Inténtalo de nuevo."],
+};
+function Email() {
+  const { data, reload } = useApi<any>("/admin/integrations");
+  const [sp] = useSearchParams();
+  const [ok, setOk] = useState<string | null>(null);
+  const { busy, err, run } = useAction();
+  if (!data) return null;
+  const g = data.gmail, back = GMAIL_BACK[sp.get("gmail") ?? ""];
+  const connect = () => run(async () => { const r = await api("/admin/integrations/gmail/connect", { method: "POST" }); location.href = r.url; });
+  return (
+    <section className="card">
+      <h3>Correo (Gmail)</h3>
+      <p className="muted small">Las confirmaciones, recordatorios y recibos les llegan desde el Gmail del negocio a los clientes que eligen recibirlos por correo. Google solo te pide permiso para <b>enviar</b> correos: no se lee tu bandeja. Si el cliente responde, la respuesta te llega a tu Gmail de siempre.</p>
+      {back && <p className={back[0]}>{back[1]}</p>}
+      {!g.configured && <p className="err">La plataforma aún no tiene GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET configurados.</p>}
+      {g.state === "connected" ? (
+        <div className="connected">
+          <span className="pos big">● Conectado</span> <b>{g.address}</b>
+          <button className="ghost sm" disabled={busy} onClick={() => run(async () => { const r = await api("/admin/integrations/gmail/test", { method: "POST" }); setOk(`Correo de prueba enviado a ${r.to}`); })}>Enviar correo de prueba</button>
+          <button className="ghost danger sm" disabled={busy} onClick={() => confirm("¿Desconectar Gmail? Los clientes que eligieron correo dejarán de recibir avisos.") && run(async () => { await api("/admin/integrations/gmail", { method: "DELETE" }); reload(); })}>Desconectar</button>
+        </div>
+      ) : (
+        <>
+          {g.state === "expired" && <p className="err">Google cerró la conexión con {g.address ?? "tu Gmail"}. Vuelve a conectar para seguir enviando correos.</p>}
+          <button className="primary" disabled={busy || !g.configured} onClick={connect}>{g.state === "expired" ? "Volver a conectar Gmail" : "Conectar Gmail"}</button>
+        </>
+      )}
+      {ok && <p className="pos small">{ok}</p>}
+      <Err msg={err} />
+    </section>
+  );
+}
+
+// ---------------- SMS ----------------
+
+function Sms() {
+  const { data } = useApi<any>("/admin/integrations");
+  if (!data) return null;
+  return (
+    <section className="card">
+      <h3>Mensajes de texto (SMS)</h3>
+      {data.sms.ready ? <p className="pos">● Activo</p> : (
+        <p className="muted small">
+          <b className="warn">Pendiente de proveedor.</b> Los clientes ya pueden elegir “mensaje de texto” al agendar. Mientras no haya proveedor de SMS,
+          sus avisos salen por correo (si dejaron su correo) o por WhatsApp si está conectado.
+        </p>
+      )}
+    </section>
+  );
+}
+
 // ---------------- WhatsApp ----------------
 
 function WhatsApp() {
@@ -224,7 +282,7 @@ function WhatsApp() {
   return (
     <section className="card">
       <h3>Número de WhatsApp del negocio</h3>
-      <p className="muted small">Desde este número salen confirmaciones, recordatorios, facturas, avisos y campañas, y aquí llegan los chats de clientes. Funciona con Evolution API (WhatsApp normal o Business). Recomendado: un número dedicado al negocio.</p>
+      <p className="muted small">Opcional. Si lo conectas, aquí reciben sus mensajes los clientes que eligen WhatsApp, salen las campañas y llegan los chats de clientes. Funciona con Evolution API (WhatsApp normal o Business). Recomendado: un número dedicado al negocio.</p>
       {!wa.configured && <p className="err">Evolution API no está configurado en el servidor (EVOLUTION_API_KEY).</p>}
       {wa.state === "open" ? (
         <div className="connected">

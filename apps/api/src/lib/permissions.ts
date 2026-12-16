@@ -13,6 +13,7 @@ export const PERMISSIONS = [
   "settings.manage",
   "integrations.manage",
   "users.manage",
+  "media.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -22,7 +23,7 @@ export const ROLE_DEFAULTS: Record<Role, Permission[]> = {
   SUPERADMIN: ALL,
   OWNER: ALL,
   ADMIN: ALL.filter((p) => p !== "integrations.manage"),
-  MANAGER: ["dashboard.view", "bookings.read", "bookings.write", "customers.read", "customers.write", "chat.read", "chat.send", "campaigns.manage", "finance.read"],
+  MANAGER: ["dashboard.view", "bookings.read", "bookings.write", "customers.read", "customers.write", "chat.read", "chat.send", "campaigns.manage", "finance.read", "media.manage"],
   AGENT: ["dashboard.view", "bookings.read", "bookings.write", "customers.read", "chat.read", "chat.send"],
   // bookings.write is scoped server-side to their own jobs (status, on-site payment); no reassign/refund/create
   TECHNICIAN: ["bookings.read", "bookings.write", "chat.read", "chat.send"],

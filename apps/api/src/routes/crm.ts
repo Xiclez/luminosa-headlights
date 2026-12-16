@@ -5,7 +5,7 @@ import { audit, can, HttpError, tenantOf } from "../lib/auth.ts";
 import { campaignQueue, notifyQueue, publish } from "../lib/redis.ts";
 import { toE164 } from "../lib/util.ts";
 import { createBooking, queueTemplate, rescheduleBooking } from "../services/bookings.ts";
-import { ensureConversation, sendTemplate, sendToCustomer, TEMPLATE_KEYS, type TemplateKey } from "../services/messaging.ts";
+import { CHANNELS, ensureConversation, sendTemplate, sendToCustomer, TEMPLATE_KEYS, type TemplateKey } from "../services/messaging.ts";
 import { refundDeposit } from "../services/stripe.ts";
 import * as paypal from "../services/paypal.ts";
 import { audienceWhere } from "../jobs/campaigns.ts";
@@ -30,7 +30,7 @@ async function findBooking(req: FastifyRequest) {
   return b;
 }
 
-/** Job finished: invoice (after any on-site payment), review request, yearly re-seal reminder. */
+/** Job finished: invoice (after any on-site payment), review request, one-year follow-up. */
 async function completeJob(bookingId: string) {
   await queueTemplate(bookingId, "completed_invoice", UNDO_MS);
   await queueTemplate(bookingId, "review_request", 2 * 3600_000);
@@ -249,7 +249,7 @@ export default async function crmRoutes(app: FastifyInstance) {
   app.post("/customers", { preHandler: can("customers.write") }, async (req) => {
     const b = z.object({
       name: z.string().min(1), phone: z.string(), email: z.string().email().optional(), tags: z.array(z.string()).default([]),
-      lang: z.enum(["en", "es"]).default("en"), marketingOptIn: z.boolean().default(false),
+      lang: z.enum(["en", "es"]).default("en"), marketingOptIn: z.boolean().default(false), channel: z.enum(CHANNELS).default("sms"),
     }).parse(req.body);
     const phone = toE164(b.phone);
     if (!phone) throw new HttpError(400, "Invalid phone");
@@ -257,7 +257,7 @@ export default async function crmRoutes(app: FastifyInstance) {
   });
 
   app.patch("/customers/:id", { preHandler: can("customers.write") }, async (req) => {
-    const b = z.object({ name: z.string().optional(), email: z.string().email().nullable().optional(), tags: z.array(z.string()).optional(), notes: z.string().nullable().optional(), marketingOptIn: z.boolean().optional(), lang: z.enum(["en", "es"]).optional() }).parse(req.body);
+    const b = z.object({ name: z.string().optional(), email: z.string().email().nullable().optional(), tags: z.array(z.string()).optional(), notes: z.string().nullable().optional(), marketingOptIn: z.boolean().optional(), lang: z.enum(["en", "es"]).optional(), channel: z.enum(CHANNELS).optional() }).parse(req.body);
     const r = await db.customer.updateMany({
       where: { id: (req.params as { id: string }).id, tenantId: tenantOf(req) },
       data: { ...b, ...(b.marketingOptIn ? { optInAt: new Date() } : {}) },

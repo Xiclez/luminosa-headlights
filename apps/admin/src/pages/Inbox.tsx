@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, money, STATUS_LABEL } from "../api";
+import { api, CHANNEL_LABEL, money, STATUS_LABEL } from "../api";
 import { useAuth } from "../auth";
 import { Err, toast, useAction, useApi, useLive } from "../components/ui";
 import { BookingForm } from "../components/BookingForm";
@@ -9,7 +9,7 @@ type Conv = {
   id: string; status: string; unread: number; lastMessageAt: string; lastPreview: string | null;
   customer: { id: string; name: string; phone: string; tags: string[] }; assignee: { id: string; name: string } | null;
 };
-type Msg = { id: string; direction: "in" | "out"; body: string; status: string; source: string; createdAt: string; user?: { name: string } | null };
+type Msg = { id: string; direction: "in" | "out"; body: string; status: string; source: string; channel: string; createdAt: string; user?: { name: string } | null };
 type Thread = Conv & {
   messages: Msg[];
   customer: Conv["customer"] & { email: string | null; notes: string | null; marketingOptIn: boolean; bookings: { id: string; code: string; status: string; startsAt: string; totalCents: number; service: { nameEs: string } }[] };
@@ -128,6 +128,7 @@ function ThreadView({ id, onChange }: { id: string; onChange: () => void }) {
               <p>{m.body}</p>
               <small>
                 {m.direction === "out" && (m.source === "automation" ? "Automático · " : m.source === "campaign" ? "Campaña · " : m.user ? `${m.user.name} · ` : "")}
+                {m.direction === "out" && m.channel !== "whatsapp" && `${CHANNEL_LABEL[m.channel] ?? m.channel} · `}
                 {time(m.createdAt)} {m.direction === "out" && <span className={m.status === "read" ? "read" : m.status === "failed" ? "neg" : ""}>{TICK[m.status]}</span>}
               </small>
               {m.status === "failed" && can("chat.send") && (

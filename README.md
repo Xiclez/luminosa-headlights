@@ -71,14 +71,18 @@ Migrations are applied automatically when the `api` container starts.
 3. `git clone`, `cp .env.example .env`, set `SITE_ADDRESS="luminosaheadlights.com, www.luminosaheadlights.com"`, `PUBLIC_URL=https://luminosaheadlights.com`, `SEED_TENANT_DOMAINS=luminosaheadlights.com,www.luminosaheadlights.com`, and the secrets.
 4. `docker compose up -d --build`. Caddy gets the TLS certificates.
 5. Stripe (platform account, Connect enabled): add webhook endpoint `https://DOMAIN/api/webhooks/stripe` listening to **connected accounts** events `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `account.updated`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Register the domain for Apple Pay in Stripe.
-6. Log in at `/admin`, enable MFA, connect WhatsApp and Stripe/PayPal.
-7. Backups: `docker compose exec postgres pg_dump -U luminosa luminosa | gzip > backup-$(date +%F).sql.gz` on a cron, copied off-server.
+6. Gmail (customer emails): in Google Cloud create a project, enable the **Gmail API**, configure the OAuth consent screen (scopes `gmail.send`, `openid`, `email`) and create an OAuth client of type *Web application* with redirect URI `https://DOMAIN/api/admin/integrations/gmail/callback`. Put the client in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. While the consent screen is in *Testing*, add the business Gmail as a test user — Google then expires the connection every 7 days; publish/verify the app for a permanent one.
+7. Log in at `/admin`, enable MFA, connect Gmail (Ajustes → Conexiones), Stripe/PayPal and optionally WhatsApp. Upload photos/videos in **Galería**.
+8. Backups: `docker compose exec postgres pg_dump -U luminosa luminosa | gzip > backup-$(date +%F).sql.gz` on a cron, copied off-server. Uploaded media lives in the `media_data` volume — back it up too.
 
 ### More businesses (multi-tenant)
 
 As superadmin: `POST /api/admin/platform/tenants` with slug, name, domains and the owner's credentials. The business points its domain at the server; Caddy issues the certificate on demand once the domain is registered to a tenant.
 
 ## Notes & limits
+
+- Customers pick how they get confirmations/reminders (text or email); messages go to that channel first and fall back to whatever else is connected. SMS has no provider yet (`apps/api/src/services/sms.ts`) — Google Voice has no API; the options are Twilio/Telnyx (A2P 10DLC registration) or an Android SMS gateway. Promotional campaigns never go by email (no one-click unsubscribe yet).
+- Videos are transcoded by the worker with ffmpeg (H.264 MP4, ≤1280px, faststart) so iPhone HEVC `.mov` files play everywhere.
 
 - Evolution API drives a regular WhatsApp account (unofficial, via Baileys). Fine for transactional messages and moderate campaigns, but WhatsApp can ban numbers that blast promotions. For large marketing volume, Evolution also supports the official WhatsApp Cloud API as an integration type.
 - PayPal "Connect with PayPal" (partner referrals) requires PayPal partner approval; until then each business uses its own REST app credentials.

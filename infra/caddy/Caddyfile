@@ -35,6 +35,13 @@
 		file_server
 	}
 
+	# photos/videos uploaded from the panel (shared volume with the API)
+	handle_path /media/* {
+		root * /srv/media
+		header Cache-Control "public, max-age=2592000, immutable"
+		file_server
+	}
+
 	handle {
 		root * /srv/web
 		@static path /assets/*

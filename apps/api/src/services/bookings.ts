@@ -65,7 +65,7 @@ export async function scheduleReminders(bookingId: string, startsAt: Date) {
 export type NewBooking = {
   service: string; addons: string[]; date: string; time: string;
   name: string; phone: string; email?: string; address: string; city?: string; notes?: string; vehicle?: string;
-  lang: "en" | "es"; marketingOptIn?: boolean;
+  lang: "en" | "es"; marketingOptIn?: boolean; channel?: "sms" | "email" | "whatsapp";
 };
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -106,9 +106,9 @@ export async function createBooking(t: Tenant, body: NewBooking, opts: { replace
     const consent = body.marketingOptIn === true;
     const customer = await tx.customer.upsert({
       where: { tenantId_phone: { tenantId: t.id, phone } },
-      create: { tenantId: t.id, phone, name: body.name, email: body.email || null, lang: body.lang, marketingOptIn: consent, optInAt: consent ? new Date() : null },
+      create: { tenantId: t.id, phone, name: body.name, email: body.email || null, lang: body.lang, channel: body.channel ?? "sms", marketingOptIn: consent, optInAt: consent ? new Date() : null },
       // consent can be given here, never silently taken away (STOP handles opt-out)
-      update: { name: body.name, email: body.email || undefined, lang: body.lang, ...(consent ? { marketingOptIn: true, optInAt: new Date() } : {}) },
+      update: { name: body.name, email: body.email || undefined, lang: body.lang, channel: body.channel, ...(consent ? { marketingOptIn: true, optInAt: new Date() } : {}) },
     });
     return tx.booking.create({
       data: {

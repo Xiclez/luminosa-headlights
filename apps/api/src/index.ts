@@ -3,6 +3,7 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import multipart from "@fastify/multipart";
 import { ZodError } from "zod";
 import { env, isProd } from "./config.ts";
 import { db } from "./lib/db.ts";
@@ -18,6 +19,8 @@ import userRoutes from "./routes/users.ts";
 import eventRoutes from "./routes/events.ts";
 import platformRoutes from "./routes/platform.ts";
 import availabilityRoutes from "./routes/availability.ts";
+import mediaRoutes from "./routes/media.ts";
+import { VIDEO_MAX_BYTES } from "./services/media.ts";
 
 const app = Fastify({
   logger: { level: isProd ? "info" : "debug", redact: ["req.headers.authorization", "req.headers.cookie"] },
@@ -32,6 +35,7 @@ await app.register(cors, {
   credentials: true,
 });
 await app.register(rateLimit, { global: true, max: 300, timeWindow: "1 minute", redis });
+await app.register(multipart, { limits: { fileSize: VIDEO_MAX_BYTES, files: 1, fields: 5 } }); // photo/video uploads (admin)
 
 app.setErrorHandler((err, req, rep) => {
   if (err instanceof ZodError) return rep.code(400).send({ error: "Invalid input", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
@@ -57,6 +61,7 @@ await app.register(async (admin) => {
   await admin.register(userRoutes);
   await admin.register(eventRoutes);
   await admin.register(availabilityRoutes);
+  await admin.register(mediaRoutes);
   await admin.register(platformRoutes, { prefix: "/platform" });
 }, { prefix: "/api/admin" });
 

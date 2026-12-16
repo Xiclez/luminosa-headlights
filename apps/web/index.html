@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preload" href="assets/3d/mustang.glb" as="fetch" type="model/gltf-binary" crossorigin>
 </head>
@@ -39,8 +39,8 @@
     <span class="brand-text"><b>LUMINOSA</b><small>Headlight Restoration</small></span>
   </a>
   <nav class="nav-links">
+    <a href="#results" data-i18n="nav.work">Work</a>
     <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
-    <a href="#work" data-i18n="nav.work">Work</a>
     <a href="#how" data-i18n="nav.how">How it works</a>
     <a href="#faq" data-i18n="nav.faq">FAQ</a>
   </nav>
@@ -91,7 +91,7 @@
 
   <div class="hero-cta reveal">
     <a href="#book" class="btn btn-amber btn-lg" data-i18n="hero.cta">Book & reserve your spot</a>
-    <a href="#work" class="btn btn-ghost btn-lg" data-i18n="hero.cta2">See our work</a>
+    <a href="#results" class="btn btn-ghost btn-lg" data-i18n="hero.cta2">See our work</a>
   </div>
 
 </section>
@@ -147,7 +147,7 @@
 try{gl=c.getContext("webgl2")}catch(e){}
 if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("on");})();
 </script>
-<script type="module">const h3=document.getElementById("hero3d");if(h3.classList.contains("on"))import("./hero3d.js?v=5").catch(()=>h3.classList.remove("on"));</script>
+<script type="module">const h3=document.getElementById("hero3d");if(h3.classList.contains("on"))import("./hero3d.js?v=7").catch(()=>h3.classList.remove("on"));</script>
 
 <div class="hero-stats-wrap">
   <ul class="hero-stats">
@@ -166,10 +166,75 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   </div>
 </div>
 
-<!-- ============ I · PRICING ============ -->
-<section class="section" id="pricing">
+<!-- ============ I · BEFORE / AFTER (3D headlight; photo fallback without WebGL2) ============ -->
+<section class="section" id="results">
   <div class="sec-head">
     <span class="numeral">I</span>
+    <span class="rule"></span>
+    <span class="sec-meta" data-i18n="ba.meta">Drag to compare</span>
+  </div>
+  <div class="ba-wrap">
+    <div class="ba-copy reveal">
+      <h2 class="h-xl" data-i18n="ba.title">BEFORE / AFTER</h2>
+      <p class="lead" data-i18n="ba.lead">Oxidized, cloudy headlights cut your night visibility and make any car look older than it is. We sand, polish and seal them back to crystal clear — right in your driveway.</p>
+      <ul class="ticks">
+        <li data-i18n="ba.t1">Brighter, safer night driving</li>
+        <li data-i18n="ba.t2">Ceramic protection that lasts up to 3 years</li>
+        <li data-i18n="ba.t3">A fraction of the cost of new headlights</li>
+      </ul>
+    </div>
+    <div class="ba" id="ba" style="--pos:50%">
+      <div class="ba-img ba-after"></div>
+      <div class="ba-img ba-before"></div>
+      <canvas class="ba-canvas" aria-hidden="true"></canvas>
+      <span class="ba-tag ba-tag-l" data-i18n="ba.before">BEFORE</span>
+      <span class="ba-tag ba-tag-r" data-i18n="ba.after">AFTER</span>
+      <div class="ba-handle"><span>⟷</span></div>
+      <input type="range" min="0" max="100" value="50" aria-label="Before/after slider">
+    </div>
+  </div>
+</section>
+
+<!-- ============ II · PHOTOS (uploaded from the panel → Galería) ============ -->
+<section class="section" id="gallery" hidden>
+  <div class="sec-head">
+    <span class="numeral">II</span>
+    <span class="rule"></span>
+    <span class="sec-meta" data-i18n="gal.meta">Real jobs · Midland–Odessa</span>
+  </div>
+  <h2 class="h-xl reveal" data-i18n="gal.title">BEFORE &amp; AFTER PHOTOS</h2>
+  <div class="gal" id="galGrid"></div>
+  <button class="btn btn-ghost gal-more" id="galMore" hidden data-i18n="gal.more">Show more photos</button>
+</section>
+
+<!-- ============ III · VIDEOS (uploaded from the panel; Instagram thumbnails until then) ============ -->
+<section class="section" id="work">
+  <div class="sec-head">
+    <span class="numeral">III</span>
+    <span class="rule"></span>
+    <span class="sec-meta">@luminosaheadlights</span>
+  </div>
+  <div class="row-between">
+    <h2 class="h-xl reveal" data-i18n="work.title">RECENT WORK</h2>
+    <div class="carousel-ctrl">
+      <span class="counter"><b id="wc">01</b> / <span id="wTotal">08</span></span>
+      <button class="sq" id="wprev" aria-label="Previous">←</button>
+      <button class="sq" id="wnext" aria-label="Next">→</button>
+    </div>
+  </div>
+  <div class="reels" id="reels">
+    <!-- filled by JS -->
+  </div>
+  <p class="muted small center" style="margin-top:28px"><span data-i18n="work.more">More every week on</span>
+    <a class="link" href="https://www.instagram.com/luminosaheadlights" target="_blank" rel="noopener">Instagram</a> ·
+    <a class="link" href="https://www.tiktok.com/@luminosaheadlights" target="_blank" rel="noopener">TikTok</a> ·
+    <a class="link" href="https://www.facebook.com/share/1dSUPb9HLy/" target="_blank" rel="noopener">Facebook</a></p>
+</section>
+
+<!-- ============ IV · PRICING ============ -->
+<section class="section" id="pricing">
+  <div class="sec-head">
+    <span class="numeral">IV</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="price.meta">Both headlights included</span>
   </div>
@@ -234,34 +299,10 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   <p class="muted small center" data-i18n="price.note">Add-on: fog light restoration. Final price confirmed on site depending on condition. A small deposit reserves your appointment and is applied to your total.</p>
 </section>
 
-<!-- ============ II · WORK ============ -->
-<section class="section" id="work">
-  <div class="sec-head">
-    <span class="numeral">II</span>
-    <span class="rule"></span>
-    <span class="sec-meta">@luminosaheadlights</span>
-  </div>
-  <div class="row-between">
-    <h2 class="h-xl reveal" data-i18n="work.title">RECENT WORK</h2>
-    <div class="carousel-ctrl">
-      <span class="counter"><b id="wc">01</b> / 08</span>
-      <button class="sq" id="wprev" aria-label="Previous">←</button>
-      <button class="sq" id="wnext" aria-label="Next">→</button>
-    </div>
-  </div>
-  <div class="reels" id="reels">
-    <!-- filled by JS -->
-  </div>
-  <p class="muted small center" style="margin-top:28px"><span data-i18n="work.more">More every week on</span>
-    <a class="link" href="https://www.instagram.com/luminosaheadlights" target="_blank" rel="noopener">Instagram</a> ·
-    <a class="link" href="https://www.tiktok.com/@luminosaheadlights" target="_blank" rel="noopener">TikTok</a> ·
-    <a class="link" href="https://www.facebook.com/share/1dSUPb9HLy/" target="_blank" rel="noopener">Facebook</a></p>
-</section>
-
-<!-- ============ III · HOW IT WORKS ============ -->
+<!-- ============ V · HOW IT WORKS ============ -->
 <section class="section" id="how">
   <div class="sec-head">
-    <span class="numeral">III</span>
+    <span class="numeral">V</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="how.meta">Four steps · zero hassle</span>
   </div>
@@ -269,15 +310,15 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   <ol class="steps">
     <li class="reveal"><span class="step-n">01</span><h3 data-i18n="how.1t">Pick a time</h3><p data-i18n="how.1">Choose your vehicle, a day and a time that works for you.</p></li>
     <li class="reveal"><span class="step-n">02</span><h3 data-i18n="how.2t">Reserve with a deposit</h3><p data-i18n="how.2">Pay a small deposit online to lock in your spot. It comes off your total.</p></li>
-    <li class="reveal"><span class="step-n">03</span><h3 data-i18n="how.3t">Get confirmed</h3><p data-i18n="how.3">You get your confirmation on WhatsApp — plus a reminder the day before.</p></li>
+    <li class="reveal"><span class="step-n">03</span><h3 data-i18n="how.3t">Get confirmed</h3><p data-i18n="how.3">You get your confirmation by text or email — plus a reminder the day before.</p></li>
     <li class="reveal"><span class="step-n">04</span><h3 data-i18n="how.4t">We come to you</h3><p data-i18n="how.4">We restore your headlights at your home or work. You pay the rest when you see the results.</p></li>
   </ol>
 </section>
 
-<!-- ============ IV · BOOKING ============ -->
+<!-- ============ VI · BOOKING ============ -->
 <section class="section book-sec" id="book">
   <div class="sec-head">
-    <span class="numeral">IV</span>
+    <span class="numeral">VI</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="book.meta">Online booking</span>
   </div>
@@ -306,9 +347,10 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
 
       <!-- STEP 2 -->
       <div class="bk-pane" data-pane="2">
-        <h3 class="bk-h" data-i18n="bk.q2">When works for you?</h3>
+        <h3 class="bk-h" data-i18n="bk.q2">What day would you like your appointment?</h3>
         <div class="cal-head"><span id="calMonth"></span><span class="muted small" data-i18n="bk.closed">Closed Sundays</span></div>
         <div class="days" id="days"></div>
+        <h4 class="bk-h2" id="slotsQ" hidden data-i18n="bk.q2b">What time would you like your appointment?</h4>
         <div class="slots" id="slots"><p class="muted small" data-i18n="bk.pickday">Pick a day to see available times.</p></div>
       </div>
 
@@ -318,15 +360,20 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
         <div class="grid2">
           <label class="fld"><span data-i18n="bk.name">Full name</span><input id="cName" autocomplete="name" placeholder="John Smith"></label>
           <label class="fld"><span data-i18n="bk.phone">Phone</span><input id="cPhone" autocomplete="tel" inputmode="tel" placeholder="(432) 555-0123"></label>
-          <label class="fld"><span>Email</span><input id="cEmail" autocomplete="email" type="email" placeholder="you@email.com"></label>
+          <label class="fld"><span><span data-i18n="bk.email">Email</span> <small class="muted" id="cEmailOpt" data-i18n="bk.optional">(optional)</small></span><input id="cEmail" autocomplete="email" type="email" placeholder="you@email.com"></label>
           <label class="fld"><span data-i18n="bk.city">City</span>
             <select id="cCity"><option>Midland</option><option>Odessa</option><option>West Odessa</option><option>Big Spring</option><option>Andrews</option><option data-i18n="bk.other">Other</option></select></label>
           <label class="fld span2"><span data-i18n="bk.addr">Service address</span><input id="cAddr" autocomplete="street-address" placeholder="123 Main St"></label>
           <label class="fld span2"><span data-i18n="bk.car">Vehicle — year, make and model (optional)</span><input id="vCar" placeholder="2017 Toyota Camry"></label>
           <label class="fld span2"><span data-i18n="bk.notes">Notes (gate code, parking, etc.)</span><textarea id="cNotes" rows="2"></textarea></label>
+          <fieldset class="fld span2 chan" id="cChannel">
+            <legend data-i18n="bk.notify">Send my confirmation and reminder by</legend>
+            <label><input type="radio" name="chan" value="sms" checked> <span data-i18n="bk.chSms">Text message</span></label>
+            <label><input type="radio" name="chan" value="email"> <span data-i18n="bk.chEmail">Email</span></label>
+          </fieldset>
         </div>
-        <label class="check"><input type="checkbox" id="addFog"> <span data-i18n="bk.fog">Add fog light restoration</span> <em>+$40</em></label>
-        <label class="check consent"><input type="checkbox" id="cOptIn"> <span data-i18n="bk.optin">Send me occasional offers on WhatsApp. Reply STOP anytime to opt out.</span></label>
+        <label class="check"><input type="checkbox" id="addFog"> <span data-i18n="bk.fog">Add fog light restoration</span> <em>+$20</em></label>
+        <label class="check consent"><input type="checkbox" id="cOptIn"> <span data-i18n="bk.optin">Send me occasional offers by text. Reply STOP anytime to opt out.</span></label>
       </div>
 
       <!-- STEP 4 -->
@@ -377,10 +424,10 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   </div>
 </section>
 
-<!-- ============ V · FAQ ============ -->
+<!-- ============ VII · FAQ ============ -->
 <section class="section" id="faq">
   <div class="sec-head">
-    <span class="numeral">V</span>
+    <span class="numeral">VII</span>
     <span class="rule"></span>
     <span class="sec-meta" data-i18n="faq.meta">Questions</span>
   </div>
@@ -388,7 +435,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
     <h2 class="h-xl reveal" data-i18n="faq.title">FAQ</h2>
     <div class="faq">
       <details><summary data-i18n="faq.q1">Do you really come to me?</summary><p data-i18n="faq.a1">Yes. We’re fully mobile across Midland, Odessa and surrounding areas — your driveway, your office parking lot, even an RV park.</p></details>
-      <details><summary data-i18n="faq.q2">How long does it last?</summary><p data-i18n="faq.a2">We finish every job with a UV-protective seal, so your headlights stay clear far longer than a quick DIY kit.</p></details>
+      <details><summary data-i18n="faq.q2">How long does it last?</summary><p data-i18n="faq.a2">We restart the life of your headlights: all the yellowing and oxidation comes off, and our ceramic protection lasts up to 3 years. After that they simply age normally with time.</p></details>
       <details><summary data-i18n="faq.q3">How does the deposit work?</summary><p data-i18n="faq.a3">The deposit reserves your time slot and is subtracted from your total. You pay the rest after the job is done.</p></details>
       <details><summary data-i18n="faq.q4">Can I reschedule?</summary><p data-i18n="faq.a4">Of course. Use the link in your confirmation message or text us at least 24 hours before your appointment.</p></details>
       <details><summary data-i18n="faq.q5">¿Hablan español?</summary><p data-i18n="faq.a5">¡Sí! Atendemos en inglés y en español.</p></details>
@@ -406,7 +453,6 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
       <p class="lbl" data-i18n="foot.contact">Contact</p>
       <a href="tel:+14322228552">432-222-8552</a>
       <a href="mailto:luminosaheadlights@gmail.com">luminosaheadlights@gmail.com</a>
-      <a href="https://wa.me/14322228552" target="_blank" rel="noopener">WhatsApp</a>
     </div>
     <div>
       <p class="lbl" data-i18n="foot.area">Service area</p>
@@ -432,7 +478,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
     <p class="pm-veh" id="pmVeh"></p>
     <h3 class="pm-title" id="pmTitle" data-i18n="pm.title">A quick note on pricing</h3>
     <p data-i18n="pm.body">Our prices are based on standard-size headlights. Some models have larger or smaller lenses, so your final price may vary slightly.</p>
-    <p data-i18n="pm.body2">One of our specialists will confirm your exact total on WhatsApp before your appointment — no surprises.</p>
+    <p data-i18n="pm.body2">One of our specialists will confirm your exact total through your preferred contact method (text or email) before your appointment — no surprises.</p>
     <label class="check pm-ack"><input type="checkbox" id="pmAck"> <span data-i18n="pm.ack">I understand and want to continue</span></label>
     <div class="pm-actions">
       <button class="btn btn-ghost" id="pmBack" data-i18n="pm.back">Back</button>
@@ -441,8 +487,16 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
   </div>
 </div>
 
+<!-- Photo viewer for the gallery -->
+<div class="lb" id="lb" aria-hidden="true">
+  <button class="lb-x" id="lbClose" aria-label="Close">✕</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous">←</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="Next">→</button>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

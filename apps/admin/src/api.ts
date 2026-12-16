@@ -52,6 +52,30 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 
 export const tryRestoreSession = refresh;
 
+/** Multipart upload with progress (fetch can't report upload progress). */
+export function upload<T = any>(path: string, file: File, onProgress?: (pct: number) => void, retry = true): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `/api${path}`);
+    x.withCredentials = true;
+    if (accessToken) x.setRequestHeader("authorization", `Bearer ${accessToken}`);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+    x.onerror = () => reject(new ApiError(0, "Se perdió la conexión durante la subida"));
+    x.onload = async () => {
+      let data: any = null;
+      try { data = JSON.parse(x.responseText); } catch {}
+      if (x.status === 401 && retry && (await refresh())) return upload<T>(path, file, onProgress, false).then(resolve, reject);
+      if (x.status >= 400) return reject(new ApiError(x.status, data?.error ?? x.statusText, data));
+      resolve(data as T);
+    };
+    const fd = new FormData();
+    fd.append("file", file);
+    x.send(fd);
+  });
+}
+
+export const CHANNEL_LABEL: Record<string, string> = { sms: "SMS", email: "Correo", whatsapp: "WhatsApp" };
+
 export const money = (cents: number | null | undefined) =>
   ((cents ?? 0) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 

@@ -19,6 +19,9 @@ x-api-env: &api-env
   STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
   STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  MEDIA_DIR: /data/media
   SEED_TENANT_DOMAINS: ${SEED_TENANT_DOMAINS:-localhost}
   SEED_OWNER_EMAIL: ${SEED_OWNER_EMAIL:-}
   SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-}
@@ -32,7 +35,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
       ACME_EMAIL: ${ACME_EMAIL:-}
-    volumes: [caddy_data:/data, caddy_config:/config]
+    volumes: [caddy_data:/data, caddy_config:/config, media_data:/srv/media:ro]
     # Only caddy joins Easypanel's network, so Traefik can reach it; everything else stays internal.
     networks: [default, easypanel]
     depends_on: [api]
@@ -41,6 +44,7 @@ services:
     build: ./apps/api
     restart: unless-stopped
     environment: *api-env
+    volumes: [media_data:/data/media]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -55,6 +59,7 @@ services:
     restart: unless-stopped
     command: ["npx", "tsx", "src/worker.ts"]
     environment: *api-env
+    volumes: [media_data:/data/media]
     depends_on:
       api: { condition: service_healthy }
 
@@ -118,6 +123,7 @@ volumes:
   caddy_data:
   caddy_config:
   evolution_instances:
+  media_data:
 
 networks:
   easypanel:

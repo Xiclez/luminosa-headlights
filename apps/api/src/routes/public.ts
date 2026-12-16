@@ -10,6 +10,7 @@ import { createDepositIntent } from "../services/stripe.ts";
 import * as paypal from "../services/paypal.ts";
 import { recordSuccess } from "../services/payments.ts";
 import { ensureConversation } from "../services/messaging.ts";
+import { publicUrl } from "../services/media.ts";
 
 /** Public requests resolve their tenant from the Host header (custom domains), falling back to the default. */
 async function tenantFor(req: FastifyRequest) {
@@ -47,6 +48,16 @@ export default async function publicRoutes(app: FastifyInstance) {
     };
   });
 
+  /** Before/after photos and work videos the business uploaded from the panel. */
+  app.get("/media", async (req) => {
+    const t = await tenantFor(req);
+    const items = await db.mediaItem.findMany({ where: { tenantId: t.id, active: true, status: "ready" }, orderBy: [{ sort: "asc" }, { createdAt: "asc" }] });
+    const out = (k: string) => items.filter((x) => x.kind === k).map((x) => ({
+      id: x.id, url: publicUrl(x.file), poster: publicUrl(x.poster), width: x.width, height: x.height, captionEn: x.captionEn, captionEs: x.captionEs, place: x.place,
+    }));
+    return { photos: out("photo"), videos: out("video") };
+  });
+
   app.get("/availability", async (req) => {
     const { date } = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
     return { date, slots: await availability(await tenantFor(req), date) };
@@ -66,8 +77,9 @@ export default async function publicRoutes(app: FastifyInstance) {
     vehicle: z.string().max(120).optional(),
     lang: z.enum(["en", "es"]).default("en"),
     marketingOptIn: z.boolean().default(false),
+    channel: z.enum(["sms", "email"]).default("sms"), // how the customer wants confirmations and reminders
     replaceHold: z.string().max(40).optional(), // the visitor's own previous unpaid hold
-  });
+  }).refine((b) => b.channel !== "email" || !!b.email, { message: "Email is required to get confirmations by email", path: ["email"] });
 
   app.post("/bookings", { config: { rateLimit: { max: 8, timeWindow: "10 minutes" } } }, async (req) => {
     const t = await tenantFor(req);

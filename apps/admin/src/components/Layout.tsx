@@ -9,6 +9,7 @@ const NAV = [
   { to: "inbox", label: "Chats", icon: "✉", perm: "chat.read" },
   { to: "customers", label: "Clientes", icon: "☺", perm: "customers.read" },
   { to: "campaigns", label: "Campañas", icon: "➚", perm: "campaigns.manage" },
+  { to: "media", label: "Galería", icon: "▣", perm: "media.manage" },
   { to: "team", label: "Equipo", icon: "⚑", perm: "users.manage" },
   { to: "settings", label: "Ajustes", icon: "⚙", perm: null },
 ];

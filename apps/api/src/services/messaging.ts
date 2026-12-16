@@ -5,6 +5,11 @@ import { settingsOf } from "../lib/settings.ts";
 import { signRebook } from "../lib/jwt.ts";
 import { env } from "../config.ts";
 import { sendText } from "./evolution.ts";
+import { gmailReady, sendEmail } from "./gmail.ts";
+import { sendSms, smsReady } from "./sms.ts";
+
+export const CHANNELS = ["sms", "email", "whatsapp"] as const;
+export type Channel = (typeof CHANNELS)[number];
 
 export const TEMPLATE_KEYS = [
   "booking_confirmed", "booking_payment_link", "booking_rescheduled", "reminder_24h", "on_the_way", "completed_invoice",
@@ -50,8 +55,8 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, { en: string; es: string }> 
     es: "📅 Tu cita {{code}} cambió al {{date}} a las {{time}}.\n📍 {{address}}\nResponde aquí si ese horario no te funciona.",
   },
   recall_12m: {
-    en: "Hi {{first}} 👋 It's been a year since we restored your headlights. Renewing the UV coating keeps them crystal clear — book a quick re-seal here: {{rebookLink}}",
-    es: "¡Hola {{first}}! 👋 Ya pasó un año desde que restauramos tus faros. Renovar la capa UV los mantiene como nuevos; agenda tu resellado aquí: {{rebookLink}}",
+    en: "Hi {{first}} 👋 It's been a year since we restored your headlights — your ceramic protection is good for up to 3 years. Got another vehicle with yellow headlights, or want us to take a quick look at yours? Book here: {{rebookLink}}",
+    es: "¡Hola {{first}}! 👋 Ya pasó un año desde que restauramos tus faros; la protección cerámica dura hasta 3 años. ¿Tienes otro vehículo con los faros amarillos o quieres que revisemos los tuyos? Agenda aquí: {{rebookLink}}",
   },
   booking_cancelled: {
     en: "Your booking {{code}} for {{date}} has been cancelled. Reply here if you'd like to pick a new time.",
@@ -67,23 +72,39 @@ export async function ensureConversation(tenantId: string, customerId: string) {
   });
 }
 
-/** Send a WhatsApp text to a customer and log it in their conversation. */
+type ChannelTenant = Parameters<typeof gmailReady>[0] & Parameters<typeof sendEmail>[0] & { whatsappInstance: string | null; whatsappState: string };
+
+/** The customer's chosen channel first, then whatever else works — e.g. an SMS customer still gets the email while SMS isn't set up. */
+export function pickChannel(t: ChannelTenant, c: { channel: string; email: string | null }, allowed: readonly Channel[] = CHANNELS): Channel | null {
+  const ok: Record<Channel, boolean> = {
+    sms: smsReady(t),
+    email: gmailReady(t) && !!c.email,
+    whatsapp: !!t.whatsappInstance && t.whatsappState === "open",
+  };
+  const first = (CHANNELS as readonly string[]).includes(c.channel) ? (c.channel as Channel) : "sms";
+  return [first, ...CHANNELS.filter((x) => x !== first)].find((x) => ok[x] && allowed.includes(x)) ?? null;
+}
+
+/** Send a text to a customer on their channel (SMS, email or WhatsApp) and log it in their conversation. */
 export async function sendToCustomer(o: {
-  tenantId: string; customerId: string; body: string; source: "manual" | "automation" | "campaign"; userId?: string;
+  tenantId: string; customerId: string; body: string; source: "manual" | "automation" | "campaign"; userId?: string; subject?: string;
+  channels?: readonly Channel[]; // restrict where this may go
 }) {
   const [tenant, customer] = await Promise.all([
     db.tenant.findUniqueOrThrow({ where: { id: o.tenantId } }),
     db.customer.findUniqueOrThrow({ where: { id: o.customerId } }),
   ]);
   const conv = await ensureConversation(o.tenantId, o.customerId);
+  const channel = pickChannel(tenant, customer, o.channels);
   const msg = await db.message.create({
-    data: { conversationId: conv.id, direction: "out", body: o.body, source: o.source, userId: o.userId, status: "queued" },
+    data: { conversationId: conv.id, direction: "out", body: o.body, source: o.source, userId: o.userId, status: "queued", channel: channel ?? customer.channel },
   });
   let status = "sent", waId: string | undefined;
   try {
-    if (!tenant.whatsappInstance || tenant.whatsappState !== "open") throw new Error("WhatsApp not connected");
-    const r = await sendText(tenant.whatsappInstance, e164ToNumber(customer.phone), o.body);
-    waId = r?.key?.id;
+    if (!channel) throw new Error("No hay canal disponible para este cliente (conecta Gmail, SMS o WhatsApp en Ajustes → Conexiones)");
+    if (channel === "whatsapp") waId = (await sendText(tenant.whatsappInstance!, e164ToNumber(customer.phone), o.body))?.key?.id;
+    else if (channel === "email") await sendEmail(tenant, customer.email!, o.subject ?? tenant.name, o.body);
+    else await sendSms(tenant, customer.phone, o.body);
   } catch (e) {
     status = "failed";
     await db.message.update({ where: { id: msg.id }, data: { status } });
@@ -98,6 +119,21 @@ export async function sendToCustomer(o: {
   await publish(o.tenantId, "message", { conversationId: conv.id, message: saved });
   return saved;
 }
+
+/** Email subject per template (SMS and WhatsApp have none). */
+const SUBJECTS: Record<TemplateKey, { en: string; es: string }> = {
+  booking_confirmed: { en: "Your appointment {{code}} is confirmed", es: "Tu cita {{code}} está confirmada" },
+  booking_payment_link: { en: "Confirm your appointment with the deposit", es: "Confirma tu cita con el depósito" },
+  booking_rescheduled: { en: "Your appointment {{code}} was moved", es: "Tu cita {{code}} cambió de horario" },
+  reminder_24h: { en: "Reminder: see you tomorrow at {{time}}", es: "Recordatorio: te vemos mañana a las {{time}}" },
+  on_the_way: { en: "We're on our way", es: "Vamos en camino" },
+  completed_invoice: { en: "Your receipt {{code}}", es: "Tu recibo {{code}}" },
+  review_request: { en: "How did your headlights turn out?", es: "¿Cómo quedaron tus faros?" },
+  review_thanks_good: { en: "Thank you!", es: "¡Gracias!" },
+  review_thanks_bad: { en: "Thanks for your feedback", es: "Gracias por tu comentario" },
+  booking_cancelled: { en: "Your appointment {{code}} was cancelled", es: "Tu cita {{code}} fue cancelada" },
+  recall_12m: { en: "One year with clear headlights", es: "Un año con tus faros como nuevos" },
+};
 
 /** Build the variables every template can use for a booking. */
 export async function bookingVars(bookingId: string) {
@@ -144,6 +180,8 @@ export async function sendTemplate(bookingId: string, key: TemplateKey, userId?:
   const { booking, lang, vars } = await bookingVars(bookingId);
   const tpl = await db.messageTemplate.findUnique({ where: { tenantId_key: { tenantId: booking.tenantId, key } } });
   if (tpl && !tpl.enabled) return null;
-  const body = render(tpl ? (lang === "es" ? tpl.bodyEs : tpl.bodyEn) : DEFAULT_TEMPLATES[key][lang === "es" ? "es" : "en"], vars);
-  return sendToCustomer({ tenantId: booking.tenantId, customerId: booking.customerId, body, source: userId ? "manual" : "automation", userId });
+  const l = lang === "es" ? "es" : "en";
+  const body = render(tpl ? (l === "es" ? tpl.bodyEs : tpl.bodyEn) : DEFAULT_TEMPLATES[key][l], vars);
+  const subject = `${render(SUBJECTS[key][l], vars)} · ${vars.business}`;
+  return sendToCustomer({ tenantId: booking.tenantId, customerId: booking.customerId, body, subject, source: userId ? "manual" : "automation", userId });
 }

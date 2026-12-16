@@ -19,7 +19,7 @@ const ROLE_HINT: Record<string, string> = {
 export const PERM_LABEL: Record<string, string> = {
   "dashboard.view": "Ver ventas", "bookings.read": "Ver agenda", "bookings.write": "Editar citas", "customers.read": "Ver clientes",
   "customers.write": "Editar clientes", "chat.read": "Leer chats", "chat.send": "Responder chats", "campaigns.manage": "Campañas",
-  "finance.read": "Ver ingresos", "settings.manage": "Ajustes del negocio", "integrations.manage": "WhatsApp y pagos", "users.manage": "Usuarios",
+  "finance.read": "Ver ingresos", "settings.manage": "Ajustes del negocio", "integrations.manage": "Conexiones (correo, WhatsApp, pagos)", "users.manage": "Usuarios", "media.manage": "Fotos y videos del sitio",
 };
 
 export default function Team() {

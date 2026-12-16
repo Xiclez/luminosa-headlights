@@ -31,6 +31,13 @@ const Env = z.object({
   // PayPal partner app (optional — tenants can also paste their own REST credentials)
   PAYPAL_API_BASE_SANDBOX: z.string().default("https://api-m.sandbox.paypal.com"),
   PAYPAL_API_BASE_LIVE: z.string().default("https://api-m.paypal.com"),
+
+  // Google OAuth app of the PLATFORM (Gmail API, scope gmail.send). Each business connects its own Gmail.
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().default(""),
+
+  // uploaded photos/videos for the public site; Caddy serves this folder at /media
+  MEDIA_DIR: z.string().default("/data/media"),
 });
 
 export const env = Env.parse(process.env);

@@ -10,6 +10,8 @@ import { DEFAULT_TEMPLATES, TEMPLATE_KEYS } from "../services/messaging.ts";
 import * as evolution from "../services/evolution.ts";
 import * as stripeSvc from "../services/stripe.ts";
 import * as paypal from "../services/paypal.ts";
+import * as gmail from "../services/gmail.ts";
+import { smsReady } from "../services/sms.ts";
 
 export default async function settingsRoutes(app: FastifyInstance) {
   // ---------------- business settings ----------------
@@ -79,7 +81,44 @@ export default async function settingsRoutes(app: FastifyInstance) {
       whatsapp: { instance: t.whatsappInstance, state: t.whatsappState, number: t.whatsappNumber, configured: !!env.EVOLUTION_API_KEY },
       stripe: { accountId: t.stripeAccountId, status: t.stripeStatus, platformFeeBps: t.platformFeeBps, configured: !!env.STRIPE_SECRET_KEY },
       paypal: { clientId: t.paypalClientId, env: t.paypalEnv, connected: !!(t.paypalClientId && t.paypalSecretEnc) },
+      gmail: { address: t.gmailAddress, state: t.gmailState, configured: gmail.gmailConfigured() },
+      sms: { ready: smsReady(t) },
     };
+  });
+
+  // ---------------- Gmail (OAuth) ----------------
+
+  /** Returns Google's consent URL; the owner signs in with the business Gmail and allows "send email". */
+  app.post("/integrations/gmail/connect", { preHandler: can("integrations.manage") }, async (req) => {
+    if (!gmail.gmailConfigured()) throw new HttpError(400, "La plataforma aún no tiene GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET");
+    const state = await signState({ tid: tenantOf(req), uid: req.auth!.sub });
+    await audit(req, "gmail.connect");
+    return { url: gmail.authUrl(state) };
+  });
+
+  /** Google redirects the browser here (no bearer token) — the signed state identifies the tenant. */
+  app.get("/integrations/gmail/callback", async (req, rep) => {
+    const q = z.object({ state: z.string(), code: z.string().optional(), error: z.string().optional() }).parse(req.query);
+    const back = (r: string) => rep.redirect(`${env.ADMIN_URL}/settings/connections?gmail=${r}`);
+    let tid: string;
+    try { tid = (await verifyState(q.state)).tid; } catch { return back("expired"); }
+    if (q.error || !q.code) return back("cancelled");
+    try { await gmail.connect(tid, q.code); } catch (e) { req.log.warn(e, "gmail connect failed"); return back("error"); }
+    return back("done");
+  });
+
+  /** Sends a test email to the connected address itself. */
+  app.post("/integrations/gmail/test", { preHandler: can("integrations.manage") }, async (req) => {
+    const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantOf(req) } });
+    if (!gmail.gmailReady(t)) throw new HttpError(400, "Gmail no está conectado");
+    await gmail.sendEmail(t, t.gmailAddress!, `Prueba · ${t.name}`, "✅ Gmail está conectado. Así les llegarán las confirmaciones y recordatorios a tus clientes.");
+    return { ok: true, to: t.gmailAddress };
+  });
+
+  app.delete("/integrations/gmail", { preHandler: can("integrations.manage") }, async (req) => {
+    await gmail.disconnect(tenantOf(req));
+    await audit(req, "gmail.disconnect");
+    return { ok: true };
   });
 
   // ---------------- WhatsApp (Evolution API) ----------------

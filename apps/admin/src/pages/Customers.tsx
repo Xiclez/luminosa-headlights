@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, money, STATUS_LABEL } from "../api";
+import { api, CHANNEL_LABEL, money, STATUS_LABEL } from "../api";
 import { useAuth } from "../auth";
 import { Err, Modal, PageHead, toast, useAction, useApi } from "../components/ui";
 import { BookingForm } from "../components/BookingForm";
 
 type Customer = {
-  id: string; name: string; phone: string; email: string | null; tags: string[]; lang: string; marketingOptIn: boolean; notes: string | null;
+  id: string; name: string; phone: string; email: string | null; tags: string[]; lang: string; channel: string; marketingOptIn: boolean; notes: string | null;
   createdAt: string; _count: { bookings: number }; bookings: { startsAt: string }[];
 };
 type Detail = Omit<Customer, "bookings"> & {
@@ -65,12 +65,12 @@ function CustomerDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
   const { can } = useAuth();
   const nav = useNavigate();
   const { data: c, reload } = useApi<Detail>(`/admin/customers/${id}`);
-  const [f, setF] = useState<{ name: string; email: string; tags: string; notes: string; lang: string; marketingOptIn: boolean } | null>(null);
+  const [f, setF] = useState<{ name: string; email: string; tags: string; notes: string; lang: string; channel: string; marketingOptIn: boolean } | null>(null);
   const [booking, setBooking] = useState(false);
   const { busy, err, run } = useAction();
-  useEffect(() => { if (c) setF({ name: c.name, email: c.email ?? "", tags: c.tags.filter((t) => !hiddenTags.includes(t)).join(", "), notes: c.notes ?? "", lang: c.lang, marketingOptIn: c.marketingOptIn }); }, [c]);
+  useEffect(() => { if (c) setF({ name: c.name, email: c.email ?? "", tags: c.tags.filter((t) => !hiddenTags.includes(t)).join(", "), notes: c.notes ?? "", lang: c.lang, channel: c.channel, marketingOptIn: c.marketingOptIn }); }, [c]);
   if (!c || !f) return null;
-  const dirty = f.name !== c.name || f.email !== (c.email ?? "") || f.notes !== (c.notes ?? "") || f.lang !== c.lang || f.marketingOptIn !== c.marketingOptIn
+  const dirty = f.name !== c.name || f.email !== (c.email ?? "") || f.notes !== (c.notes ?? "") || f.lang !== c.lang || f.channel !== c.channel || f.marketingOptIn !== c.marketingOptIn
     || f.tags !== c.tags.filter((t) => !hiddenTags.includes(t)).join(", ");
   const last = c.bookings[0];
 
@@ -78,7 +78,7 @@ function CustomerDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
     const keep = c.tags.filter((t) => hiddenTags.includes(t));
     await api(`/admin/customers/${c.id}`, {
       method: "PATCH",
-      body: { name: f.name, email: f.email || null, notes: f.notes || null, lang: f.lang, marketingOptIn: f.marketingOptIn, tags: [...keep, ...f.tags.split(",").map((t) => t.trim()).filter(Boolean)] },
+      body: { name: f.name, email: f.email || null, notes: f.notes || null, lang: f.lang, channel: f.channel, marketingOptIn: f.marketingOptIn, tags: [...keep, ...f.tags.split(",").map((t) => t.trim()).filter(Boolean)] },
     });
     reload(); onChanged(); toast("Cliente actualizado");
   });
@@ -107,8 +107,9 @@ function CustomerDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
               <label>Etiquetas<input value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} placeholder="vip, flotilla" /></label>
               <label>Idioma<select value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value })}><option value="en">English</option><option value="es">Español</option></select></label>
             </div>
+            <label>Recibe confirmaciones y recordatorios por<ChannelSelect value={f.channel} onChange={(channel) => setF({ ...f, channel })} /></label>
             <label>Notas<textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-            <label className="check"><input type="checkbox" checked={f.marketingOptIn} onChange={(e) => setF({ ...f, marketingOptIn: e.target.checked })} /> Aceptó recibir promociones por WhatsApp</label>
+            <label className="check"><input type="checkbox" checked={f.marketingOptIn} onChange={(e) => setF({ ...f, marketingOptIn: e.target.checked })} /> Aceptó recibir promociones</label>
             <Err msg={err} />
             {dirty && <div className="row end"><button className="primary sm" disabled={busy} onClick={save}>Guardar cambios</button></div>}
           </div>
@@ -131,7 +132,7 @@ function CustomerDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
 }
 
 function NewCustomer({ onClose, onSaved }: { onClose: () => void; onSaved: (id: string) => void }) {
-  const [f, setF] = useState({ name: "", phone: "", email: "", lang: "en", marketingOptIn: false });
+  const [f, setF] = useState({ name: "", phone: "", email: "", lang: "en", channel: "sms", marketingOptIn: false });
   const { busy, err, run } = useAction();
   return (
     <Modal title="Nuevo cliente" onClose={onClose}>
@@ -140,6 +141,7 @@ function NewCustomer({ onClose, onSaved }: { onClose: () => void; onSaved: (id: 
         <label>Teléfono<input inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="(432) 555-0123" /></label>
         <label>Correo (opcional)<input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
         <label>Idioma<select value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value })}><option value="en">English</option><option value="es">Español</option></select></label>
+        <label>Recibe confirmaciones por<ChannelSelect value={f.channel} onChange={(channel) => setF({ ...f, channel })} /></label>
         <label className="check"><input type="checkbox" checked={f.marketingOptIn} onChange={(e) => setF({ ...f, marketingOptIn: e.target.checked })} /> El cliente aceptó recibir promociones</label>
         <Err msg={err} />
         <button className="primary" disabled={busy || !f.name || !f.phone} onClick={() => run(async () => {
@@ -150,3 +152,9 @@ function NewCustomer({ onClose, onSaved }: { onClose: () => void; onSaved: (id: 
     </Modal>
   );
 }
+
+const ChannelSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+  <select value={value} onChange={(e) => onChange(e.target.value)}>
+    {Object.entries(CHANNEL_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+  </select>
+);

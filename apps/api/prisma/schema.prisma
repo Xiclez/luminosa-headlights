@@ -34,6 +34,11 @@ model Tenant {
   paypalEnv          String  @default("sandbox")
   paypalWebhookId    String?
 
+  // Gmail (OAuth, gmail.send) — confirmations and reminders by email go out from the business's own account
+  gmailAddress    String?
+  gmailRefreshEnc String? // AES-GCM encrypted refresh token
+  gmailState      String  @default("disconnected") // disconnected | connected | expired
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -47,6 +52,7 @@ model Tenant {
   templates     MessageTemplate[]
   auditLogs     AuditLog[]
   blocks        AvailabilityBlock[]
+  media         MediaItem[]
 }
 
 enum Role {
@@ -158,6 +164,7 @@ model Customer {
   lang        String    @default("en")
   tags        String[]
   marketingOptIn Boolean @default(false) // only with explicit consent (TCPA)
+  channel     String    @default("whatsapp") // where automated messages go: sms | email | whatsapp
   optInAt     DateTime?
   notes       String?
   createdAt   DateTime  @default(now())
@@ -285,6 +292,7 @@ model Message {
   waId           String?      @unique
   status         String       @default("sent") // queued | sent | delivered | read | failed
   source         String       @default("manual") // manual | automation | campaign | customer
+  channel        String       @default("whatsapp") // whatsapp | sms | email
   userId         String?
   user           User?        @relation(fields: [userId], references: [id])
   createdAt      DateTime     @default(now())
@@ -328,4 +336,27 @@ model Campaign {
   createdById String?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+}
+
+// ---------- public site media (before/after photos, work videos) ----------
+
+model MediaItem {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind      String   // photo | video
+  status    String   @default("ready") // processing | ready | failed (videos are transcoded by the worker)
+  file      String   // path under MEDIA_DIR, served at /media/<file>
+  poster    String?  // thumbnail (photos) or first frame (videos)
+  width     Int?
+  height    Int?
+  captionEn String   @default("")
+  captionEs String   @default("")
+  place     String   @default("")
+  active    Boolean  @default(true)
+  sort      Int      @default(0)
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, kind, sort])
 }

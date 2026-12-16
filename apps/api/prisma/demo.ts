@@ -178,7 +178,7 @@ for (let d = 1; d <= 21; d++) {
 const THREADS = [
   { lang: "en", msgs: [["in", "Hi! How much for headlights on a 2016 Tahoe?"], ["out", "Hi! SUVs are $99 for both headlights, done at your place in about an hour. Want me to send you the booking link?"], ["in", "Yes please"], ["out", "Here you go: https://luminosaheadlights.com/#book 🙌"]] },
   { lang: "es", msgs: [["in", "Buenas, ¿van hasta Andrews?"], ["out", "¡Hola! Sí, cubrimos Andrews. ¿Qué vehículo tienes?"], ["in", "Una troca Silverado 2017, los faros están bien amarillos"], ["out", "Las trocas son $109 ambos faros. ¿Qué día te queda?"], ["in", "¿El sábado en la mañana?"]] },
-  { lang: "en", msgs: [["in", "Can you do fog lights too?"], ["out", "Yes! Fog lights are +$40 added to any vehicle."], ["in", "Perfect, booking now"]] },
+  { lang: "en", msgs: [["in", "Can you do fog lights too?"], ["out", "Yes! Fog lights are +$20 added to any vehicle."], ["in", "Perfect, booking now"]] },
   { lang: "es", msgs: [["in", "Quedaron increíbles los faros, gracias 🙏"], ["out", "¡Gracias a ti! Si puedes dejarnos una reseña nos ayudas muchísimo ⭐"]] },
   { lang: "en", msgs: [["in", "Running 10 min late, sorry!"], ["out", "No problem, we'll be there. Thanks for the heads up!"]] },
   { lang: "en", msgs: [["in", "Do you guys do fleet pricing? We have 6 work trucks"], ["out", "We do! For 5+ vehicles we offer a fleet rate. Can I get your company name and location?"], ["in", "Permian Oilfield Services, Odessa"]] },
