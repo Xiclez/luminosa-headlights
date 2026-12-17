@@ -24,7 +24,7 @@ const ES = {
   "h3.t6": "Aún oxidado", "h3.t7": "Mica con sello UV", "h3.t8": "Como cristal", "h3.t9": "Incluye ambos faros",
   "hero.s1": "precio desde", "hero.s2b": "Vamos a ti", "hero.s2": "casa · trabajo · donde sea", "hero.s3": "likes en TikTok", "hero.s4": "We speak English",
   "work.title": "TRABAJOS RECIENTES", "work.more": "Más cada semana en",
-  "ba.meta": "Desliza para comparar", "ba.title": "ANTES / DESPUÉS", "ba.before": "ANTES", "ba.after": "DESPUÉS",
+  "ba.meta": "Desliza para comparar", "ba.title": "ANTES / DESPUÉS", "ba.before": "ANTES", "ba.after": "DESPUÉS", "ba.mode": "Vista 3D",
   "ba.lead": "Los faros opacos y amarillos te quitan visibilidad de noche y hacen que cualquier carro se vea más viejo. Los lijamos, pulimos y sellamos hasta dejarlos como cristal, en tu propia cochera.",
   "ba.t1": "Más luz y más seguridad de noche", "ba.t2": "Protección cerámica que dura hasta 3 años", "ba.t3": "Una fracción de lo que cuestan faros nuevos",
   "gal.meta": "Trabajos reales · Midland–Odessa", "gal.title": "FOTOS DE ANTES Y DESPUÉS", "gal.more": "Ver más fotos",
@@ -46,14 +46,17 @@ const ES = {
   "bk.q2": "¿Qué día quieres tu cita?", "bk.q2b": "¿A qué hora quieres tu cita?", "bk.closed": "Domingos cerrado", "bk.pickday": "Elige un día para ver horarios disponibles.",
   "bk.q3": "¿Dónde te vemos?", "bk.name": "Nombre completo", "bk.phone": "Teléfono", "bk.city": "Ciudad", "bk.other": "Otra",
   "bk.addr": "Dirección del servicio", "bk.notes": "Notas (código de portón, estacionamiento, etc.)", "bk.notify": "Enviarme la confirmación y el recordatorio por",
-  "bk.chSms": "Mensaje de texto", "bk.chEmail": "Correo electrónico", "bk.email": "Correo", "bk.optional": "(opcional)",
+  "bk.chSms": "Mensaje de texto", "bk.chEmail": "Correo electrónico",
+  "bk.smsTerms": "Al elegir mensaje de texto aceptas recibir textos de Luminosa Headlights sobre tu cita (confirmación, recordatorio, recibo). Pueden aplicar cargos por mensajes y datos. Responde STOP para dejar de recibirlos o HELP para ayuda.", "bk.email": "Correo", "bk.optional": "(opcional)",
   "bk.q4": "Aparta con un depósito", "bk.or": "o",
   "bk.secure": "🔒 Pago seguro con Stripe y PayPal. Los datos de tu tarjeta nunca pasan por nuestros servidores.",
   "bk.thanks": "¡Listo, quedó agendado!", "bk.code": "CÓDIGO DE RESERVA", "bk.cal": "Agregar a Google Calendar", "bk.again": "Agendar otro vehículo",
   "bk.back": "Atrás", "bk.est": "TOTAL ESTIMADO", "bk.next": "Continuar",
   "bk.tapveh": "Toca tu vehículo para continuar.",
   "bk.car": "Vehículo: año, marca y modelo (opcional)",
-  "bk.optin": "Envíenme ofertas ocasionales por mensaje de texto. Puedo responder STOP en cualquier momento.",
+  "bk.optin": "Sí, quiero recibir ofertas y novedades de Luminosa Headlights por mi medio preferido (mensaje de texto o correo). Opcional: no es necesario para agendar. Puedo responder STOP o darme de baja en cualquier momento.",
+  "bk.terms1": "He leído y acepto el", "bk.terms2": "Aviso de Privacidad y Términos", "bk.terms3": ". Necesario para agendar.",
+  "bk.termsErr": "Acepta el Aviso de Privacidad y Términos para continuar.",
   "pm.title": "Un detalle sobre el precio",
   "pm.body": "Nuestros precios se basan en faros de tamaño estándar. Algunos modelos tienen micas más grandes o más chicas, así que el precio final puede variar un poco.",
   "pm.body2": "Uno de nuestros especialistas te confirmará el total exacto por el medio que elijas (mensaje de texto o correo) antes de tu cita, sin sorpresas.",
@@ -64,7 +67,7 @@ const ES = {
   "faq.q3": "¿Cómo funciona el depósito?", "faq.a3": "El depósito aparta tu horario y se descuenta de tu total. El resto lo pagas cuando terminamos.",
   "faq.q4": "¿Puedo cambiar mi cita?", "faq.a4": "Claro. Usa el enlace de tu mensaje de confirmación o mándanos mensaje al menos 24 horas antes.",
   "faq.q5": "Do you speak English?", "faq.a5": "Yes! We serve customers in English and Spanish.",
-  "foot.contact": "Contacto", "foot.area": "Zona de servicio", "foot.surr": "y alrededores", "foot.follow": "Síguenos", "foot.owner": "Equipo", "foot.panel": "Acceso al panel",
+  "foot.contact": "Contacto", "foot.area": "Zona de servicio", "foot.surr": "y alrededores", "foot.follow": "Síguenos", "foot.owner": "Equipo", "foot.panel": "Acceso al panel", "foot.privacy": "Privacidad y Términos",
   "foot.proto": "Hecho por Fadex Labs",
 };
 const EN = {}; // filled from the HTML defaults
@@ -180,7 +183,7 @@ new IntersectionObserver(([e], io) => {
   io.disconnect();
   let gl = null;
   try { gl = document.createElement("canvas").getContext("webgl2"); } catch {}
-  if (gl) import("./compare3d.js?v=2").catch((er) => console.error("compare3d:", er));
+  if (gl) import("./compare3d.js?v=3").catch((er) => console.error("compare3d:", er));
 }, { rootMargin: "400px 0px" }).observe(ba);
 
 /* ---------------- photos + videos (managed from the panel → Galería) ---------------- */
@@ -384,6 +387,7 @@ function validate() {
     if (!ok) return (err.textContent = t().err3), false;
     const needEmail = channel() === "email" || val("cEmail");
     if (!mark("cEmail", needEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("cEmail")))) return (err.textContent = t().errEmail), false;
+    if (!$("cTerms").checked) return (err.textContent = lang === "es" ? ES["bk.termsErr"] : "Please accept the Privacy Policy & Terms to continue."), false;
   }
   return true;
 }
@@ -401,6 +405,7 @@ function updateFoot() {
   $("bkTotal").textContent = S.veh ? `$${total()}` : "—";
   const next = $("bkNext");
   next.style.display = step === 4 && !stripeReady ? "none" : "";
+  next.disabled = step === 3 && !$("cTerms").checked; // booking needs the privacy policy & terms accepted
   if (step === 4) next.textContent = t().pay(CONFIG.deposit);
   else next.textContent = lang === "es" ? ES["bk.next"] : EN["bk.next"] || "Continue";
 }
@@ -455,6 +460,7 @@ $("pmBack").onclick = closePriceModal;
 pm.addEventListener("click", (e) => { if (e.target === pm) closePriceModal(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && pm.classList.contains("open")) closePriceModal(); });
 ["cName", "cPhone", "cEmail", "cAddr", "cCity", "cNotes", "vCar", "cOptIn"].forEach((id) => $(id).addEventListener("change", resetHold));
+$("cTerms").addEventListener("change", updateFoot);
 
 /** Reserve the slot (unpaid hold) — the deposit then confirms it. */
 async function createHold() {
@@ -462,7 +468,7 @@ async function createHold() {
   const b = await apiCall("/bookings", {
     service: S.veh, addons: S.fog ? ["fog"] : [], date: ymd(S.day), time: S.time,
     name: val("cName"), phone: val("cPhone"), email: val("cEmail"), address: val("cAddr"), city: val("cCity"), notes: val("cNotes"),
-    vehicle: val("vCar"), lang, marketingOptIn: $("cOptIn").checked, channel: channel(),
+    vehicle: val("vCar"), lang, marketingOptIn: $("cOptIn").checked, acceptTerms: $("cTerms").checked, channel: channel(),
     ...(S.prevHold ? { replaceHold: S.prevHold } : {}),
   });
   S.bookingId = b.id; S.code = b.code; S.prevHold = null; CONFIG.deposit = b.depositCents / 100;
@@ -622,7 +628,7 @@ function renderDone(raw) {
 $("againBtn").onclick = () => {
   Object.assign(S, { veh: null, fog: false, day: null, time: null, slots: [], slotsDay: null, priceAck: false }); resetHold();
   document.querySelectorAll("input[name=veh]").forEach((r) => (r.checked = false));
-  $("addFog").checked = false; $("vCar").value = ""; $("cOptIn").checked = false;
+  $("addFog").checked = false; $("vCar").value = ""; $("cOptIn").checked = false; $("cTerms").checked = false;
   $("slots").innerHTML = ""; renderDays(); goStep(1);
   $("slotsQ").hidden = true;
 };

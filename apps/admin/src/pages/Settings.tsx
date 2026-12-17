@@ -238,17 +238,61 @@ function Email() {
 // ---------------- SMS ----------------
 
 function Sms() {
-  const { data } = useApi<any>("/admin/integrations");
+  const { data, reload } = useApi<any>("/admin/integrations");
+  const [creds, setCreds] = useState({ accountSid: "", authToken: "" });
+  const [numbers, setNumbers] = useState<{ sid: string; number: string; name: string }[] | null>(null);
+  const [trial, setTrial] = useState(false);
+  const [to, setTo] = useState("");
+  const [ok, setOk] = useState<string | null>(null);
+  const { busy, err, run } = useAction();
+  const s = data?.sms;
+  // connected but no number chosen yet (e.g. page reloaded mid-setup): fetch the list
+  useEffect(() => { if (s?.connected && !s.from && !numbers) run(async () => setNumbers(await api("/admin/integrations/sms/numbers"))); }, [s?.connected, s?.from]);
   if (!data) return null;
+
+  const pick = (sid: string) => run(async () => { await api("/admin/integrations/sms/number", { method: "PUT", body: { sid } }); setNumbers(null); reload(); });
   return (
     <section className="card">
-      <h3>Mensajes de texto (SMS)</h3>
-      {data.sms.ready ? <p className="pos">● Activo</p> : (
-        <p className="muted small">
-          <b className="warn">Pendiente de proveedor.</b> Los clientes ya pueden elegir “mensaje de texto” al agendar. Mientras no haya proveedor de SMS,
-          sus avisos salen por correo (si dejaron su correo) o por WhatsApp si está conectado.
-        </p>
+      <h3>Mensajes de texto (SMS · Twilio)</h3>
+      <p className="muted small">
+        Las confirmaciones, recordatorios y recibos les llegan por mensaje de texto a los clientes que lo eligen, y sus respuestas aparecen en Conversaciones.
+        Necesitas una cuenta en <a href="https://console.twilio.com" target="_blank" rel="noreferrer">twilio.com</a> con un número de EE.UU. y el registro <b>A2P 10DLC</b> aprobado (sin él, los operadores bloquean los textos).
+      </p>
+      {s.ready ? (
+        <>
+          <div className="connected">
+            <span className="pos big">● Activo</span> <b>{s.from}</b>
+            <button className="ghost sm" disabled={busy} onClick={() => run(async () => setNumbers(await api("/admin/integrations/sms/numbers")))}>Cambiar número</button>
+            <button className="ghost danger sm" disabled={busy} onClick={() => confirm("¿Desconectar Twilio? Los clientes que eligieron SMS recibirán sus avisos por correo.") && run(async () => { await api("/admin/integrations/sms", { method: "DELETE" }); setNumbers(null); reload(); })}>Desconectar</button>
+          </div>
+          <div className="row">
+            <input placeholder="Tu celular, ej. 432 555 0123" value={to} onChange={(e) => setTo(e.target.value)} />
+            <button className="ghost sm" disabled={busy || !to} onClick={() => run(async () => { const r = await api("/admin/integrations/sms/test", { body: { to } }); setOk(`SMS de prueba enviado a ${r.to}`); })}>Enviar SMS de prueba</button>
+          </div>
+        </>
+      ) : !s.connected ? (
+        <div className="stack">
+          <p className="small">En Twilio → <b>Account Info</b> copia el <b>Account SID</b> y el <b>Auth Token</b>. El token se guarda cifrado.</p>
+          <input placeholder="Account SID (AC…)" value={creds.accountSid} onChange={(e) => setCreds({ ...creds, accountSid: e.target.value })} />
+          <input placeholder="Auth Token" type="password" autoComplete="off" value={creds.authToken} onChange={(e) => setCreds({ ...creds, authToken: e.target.value })} />
+          <div className="row end"><button className="primary" disabled={busy || !creds.accountSid || !creds.authToken} onClick={() => run(async () => {
+            const r = await api("/admin/integrations/sms", { method: "PUT", body: creds });
+            setCreds({ accountSid: "", authToken: "" }); setTrial(r.trial); setNumbers(r.numbers); reload();
+          })}>Verificar y conectar</button></div>
+        </div>
+      ) : null}
+      {trial && <p className="warn small">Es una cuenta de prueba de Twilio: solo puede enviar a números verificados y cada texto lleva “Sent from your Twilio trial account”. Actualízala antes de usarla con clientes.</p>}
+      {numbers && (
+        <div className="stack">
+          <span className="lbl">¿Desde qué número salen los textos?</span>
+          {numbers.length === 0 && <p className="err small">Esta cuenta no tiene números con SMS. Compra uno en Twilio → Phone Numbers → Buy a number y vuelve aquí.</p>}
+          {numbers.map((n) => (
+            <button key={n.sid} className={n.number === s.from ? "primary" : "ghost"} disabled={busy} onClick={() => pick(n.sid)}>{n.number}{n.name !== n.number ? ` · ${n.name}` : ""}</button>
+          ))}
+        </div>
       )}
+      {ok && <p className="pos small">{ok}</p>}
+      <Err msg={err} />
     </section>
   );
 }

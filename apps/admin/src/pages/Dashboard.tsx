@@ -124,7 +124,7 @@ function SetupChecklist() {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem("lum_setup_hidden") === "1"; } catch { return false; } });
   if (!owner || !integ || !settings || hidden) return null;
   const items = [
-    { done: integ.whatsapp.state === "open", label: "Conectar el WhatsApp del negocio", hint: "Para confirmaciones, recordatorios y chats", to: "/settings/connections" },
+    { done: integ.gmail.state === "connected", label: "Conectar el Gmail del negocio", hint: "Para confirmaciones, recordatorios y recibos por correo", to: "/settings/connections" },
     { done: integ.stripe.status === "active", label: "Activar pagos con tarjeta (Stripe)", hint: "Tarjeta, Apple Pay, Google Pay y Cash App", to: "/settings/connections" },
     { done: !!settings.settings.reviewUrl, label: "Agregar tu link de reseñas de Google", hint: "Se envía a los clientes contentos", to: "/settings/business" },
     { done: !!user?.mfaEnabled, label: "Activar la verificación en dos pasos", hint: "Protege tu cuenta y tus ingresos", to: "/settings/account" },

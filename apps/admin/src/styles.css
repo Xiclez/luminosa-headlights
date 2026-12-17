@@ -443,3 +443,5 @@ label.check { flex-direction: row !important; align-items: center; gap: 6px; col
 .media-state { display: flex; align-items: center; gap: 10px; padding: 16px; font-size: 13px; text-align: center; }
 .media-state .spinner { width: 18px; height: 18px; border-width: 2px; }
 @media (max-width: 760px) { .upload-row { grid-template-columns: 1fr auto; } .upload-row .meter, .upload-row .neg { grid-column: 1 / -1; } }
+.idle-warn { left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); flex-wrap: wrap; }
+.idle-warn b { color: var(--amber); font-variant-numeric: tabular-nums; }

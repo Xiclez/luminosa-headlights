@@ -68,23 +68,36 @@ async function boot() {
 
   // gentle sway only while visible (and not at all with reduced motion)
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let visible = false, raf = 0;
+  let visible = false, raf = 0, on = true;
   const clock = new THREE.Clock();
   function loop() {
     raf = 0;
-    if (!visible) return;
+    if (!visible || !on) return;
     t = clock.getElapsedTime();
     draw();
     raf = requestAnimationFrame(loop);
   }
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible && !still && !raf) raf = requestAnimationFrame(loop);
+    if (visible && on && !still && !raf) raf = requestAnimationFrame(loop);
   }).observe(box);
-  range.addEventListener("input", () => still && draw());
-  addEventListener("resize", resize);
-  resize();
-  box.classList.add("is3d");
+  range.addEventListener("input", () => still && on && draw());
+  addEventListener("resize", () => on && resize());
+
+  // 2D (photo) / 3D switch; the visitor's choice is remembered
+  const mode = box.querySelector(".ba-mode input");
+  try { mode.checked = localStorage.getItem("ba-mode") !== "2d"; } catch {}
+  const apply = () => {
+    on = mode.checked;
+    box.classList.toggle("is3d", on);
+    try { localStorage.setItem("ba-mode", on ? "3d" : "2d"); } catch {}
+    if (!on) return;
+    resize();
+    if (visible && !still && !raf) raf = requestAnimationFrame(loop);
+  };
+  mode.addEventListener("change", apply);
+  mode.parentElement.hidden = false;
+  apply();
 }
 
 boot().catch((err) => console.error("compare3d:", err));

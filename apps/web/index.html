@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=9">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preload" href="assets/3d/mustang.glb" as="fetch" type="model/gltf-binary" crossorigin>
 </head>
@@ -191,6 +191,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
       <span class="ba-tag ba-tag-r" data-i18n="ba.after">AFTER</span>
       <div class="ba-handle"><span>⟷</span></div>
       <input type="range" min="0" max="100" value="50" aria-label="Before/after slider">
+      <label class="ba-mode" hidden><input type="checkbox" checked><span class="ba-switch" aria-hidden="true"></span><span data-i18n="ba.mode">3D view</span></label>
     </div>
   </div>
 </section>
@@ -370,10 +371,12 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
             <legend data-i18n="bk.notify">Send my confirmation and reminder by</legend>
             <label><input type="radio" name="chan" value="sms" checked> <span data-i18n="bk.chSms">Text message</span></label>
             <label><input type="radio" name="chan" value="email"> <span data-i18n="bk.chEmail">Email</span></label>
+            <small class="chan-terms" data-i18n="bk.smsTerms">By choosing text message you agree to get appointment texts from Luminosa Headlights (confirmation, reminder, receipt). Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.</small>
           </fieldset>
         </div>
         <label class="check"><input type="checkbox" id="addFog"> <span data-i18n="bk.fog">Add fog light restoration</span> <em>+$20</em></label>
-        <label class="check consent"><input type="checkbox" id="cOptIn"> <span data-i18n="bk.optin">Send me occasional offers by text. Reply STOP anytime to opt out.</span></label>
+        <label class="check consent"><input type="checkbox" id="cOptIn"> <span data-i18n="bk.optin">Yes, I’d like to receive offers and news from Luminosa Headlights on my preferred channel (text or email). Optional — not required to book. Reply STOP or unsubscribe anytime.</span></label>
+        <label class="check consent terms"><input type="checkbox" id="cTerms" required> <span><span data-i18n="bk.terms1">I have read and accept the</span> <a href="/privacy" target="_blank" rel="noopener" data-i18n="bk.terms2">Privacy Policy &amp; Terms</a><span data-i18n="bk.terms3">. Required to book.</span></span></label>
       </div>
 
       <!-- STEP 4 -->
@@ -466,6 +469,7 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
     </div>
     <div>
       <p class="lbl" data-i18n="foot.owner">Team</p>
+      <a class="link" href="/privacy" data-i18n="foot.privacy">Privacy &amp; Terms</a>
       <a class="link" href="/admin/" data-i18n="foot.panel">Team login</a>
     </div>
   </div>
@@ -497,6 +501,6 @@ if(gl&&!matchMedia("(prefers-reduced-motion: reduce)").matches)h.classList.add("
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

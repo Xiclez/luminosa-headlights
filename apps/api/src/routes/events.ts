@@ -23,7 +23,9 @@ export default async function eventRoutes(app: FastifyInstance) {
     await sub.subscribe(`events:${tid}`);
     sub.on("message", (_ch, msg) => rep.raw.write(`data: ${msg}\n\n`));
     const ping = setInterval(() => rep.raw.write(": ping\n\n"), 25_000);
-    req.raw.on("close", () => { clearInterval(ping); sub.disconnect(); });
+    // the stream must not outlive its token: close it at expiry and the panel reconnects with a fresh one
+    const expire = setTimeout(() => rep.raw.end(), Math.max(0, (auth.exp ?? 0) * 1000 - Date.now()));
+    req.raw.on("close", () => { clearInterval(ping); clearTimeout(expire); sub.disconnect(); });
     rep.hijack();
   });
 }

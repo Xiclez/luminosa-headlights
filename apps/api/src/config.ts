@@ -14,8 +14,9 @@ const Env = z.object({
 
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 chars"),
   ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/i, "ENCRYPTION_KEY must be 32 bytes hex (openssl rand -hex 32)"),
-  ACCESS_TOKEN_TTL: z.string().default("15m"),
-  REFRESH_TOKEN_DAYS: z.coerce.number().default(14),
+  // admin sessions: the access JWT lives 10 min; the refresh session expires after 10 min without activity
+  ACCESS_TOKEN_TTL: z.string().default("10m"),
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(10),
 
   // Evolution API (WhatsApp)
   EVOLUTION_URL: z.string().default("http://evolution:8080"),

@@ -4,7 +4,7 @@ import { Err, useAction } from "../components/ui";
 import { api } from "../api";
 
 export default function Login() {
-  const { login, verifyMfa } = useAuth();
+  const { login, verifyMfa, expired } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export default function Login() {
       <form className="card login-card" onSubmit={submit}>
         <img className="login-logo" src="/assets/logo-256.png" alt="Luminosa Headlight Restoration" width="120" height="120" />
         <div className="brand big center">Panel administrativo</div>
+        {expired && !mfaToken && <p className="alert-box">Tu sesión se cerró tras 10 minutos sin actividad. Vuelve a entrar.</p>}
         {!mfaToken ? (
           <>
             <label>Correo<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>

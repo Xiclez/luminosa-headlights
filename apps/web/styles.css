@@ -212,6 +212,15 @@ img{display:block;max-width:100%}
 .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 .ba-tag{position:absolute;bottom:14px;font-size:11px;font-weight:700;letter-spacing:.2em;padding:6px 10px;background:rgba(0,0,0,.7);border:1px solid var(--line2);pointer-events:none}
 .ba-tag-l{left:14px}.ba-tag-r{right:14px}
+/* 2D photo ↔ 3D headlight switch (shown once the 3D view has loaded) */
+.ba-mode{position:absolute;top:14px;right:14px;z-index:3;display:flex;align-items:center;gap:9px;padding:7px 11px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;background:rgba(0,0,0,.7);border:1px solid var(--line2);cursor:pointer}
+.ba-mode[hidden]{display:none}
+.ba .ba-mode input{position:absolute;inset:auto;width:1px;height:1px;opacity:0;pointer-events:none}
+.ba-switch{position:relative;width:30px;height:16px;border-radius:99px;background:rgba(255,255,255,.2);transition:background .2s}
+.ba-switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
+.ba-mode input:checked+.ba-switch{background:var(--amber)}
+.ba-mode input:checked+.ba-switch::after{transform:translateX(14px)}
+.ba-mode input:focus-visible+.ba-switch{outline:2px solid var(--amber);outline-offset:3px}
 
 /* ---------- before & after photos ---------- */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;align-items:start;margin-top:36px}
@@ -373,6 +382,7 @@ img{display:block;max-width:100%}
 .chan label{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);padding:11px 14px;cursor:pointer;font-weight:500}
 .chan label:has(input:checked){border-color:var(--amber)}
 .chan input{accent-color:var(--amber);width:16px;height:16px}
+.chan-terms{width:100%;font-size:11.5px;line-height:1.45;color:var(--muted)}
 .chan span{font-size:14px;letter-spacing:0;text-transform:none;color:var(--text);font-weight:500}
 .fld span small{font-size:11px;letter-spacing:.06em;text-transform:none}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:20px}
@@ -538,3 +548,6 @@ img{display:block;max-width:100%}
 .done.waiting #doneIcon{animation:pulse 1.2s ease-in-out infinite}
 .done.waiting .row-gap{display:none}
 @keyframes pulse{50%{opacity:.35}}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+.check.consent.terms{color:var(--text);margin-top:10px}
+.check.consent a{color:var(--amber);text-decoration:underline;text-underline-offset:2px}

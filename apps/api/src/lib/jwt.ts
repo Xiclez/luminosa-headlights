@@ -4,7 +4,7 @@ import { env } from "../config.ts";
 const KEY = new TextEncoder().encode(env.JWT_SECRET);
 const ISS = "luminosa-api";
 
-export type AccessClaims = { sub: string; tid: string | null; role: string; perms: string[] };
+export type AccessClaims = { sub: string; tid: string | null; role: string; perms: string[]; exp?: number };
 
 export async function signAccess(c: AccessClaims) {
   return new SignJWT({ tid: c.tid, role: c.role, perms: c.perms, typ: "access" })
@@ -15,7 +15,7 @@ export async function signAccess(c: AccessClaims) {
 export async function verifyAccess(token: string): Promise<AccessClaims> {
   const { payload } = await jwtVerify(token, KEY, { issuer: ISS });
   if (payload.typ !== "access") throw new Error("wrong token type");
-  return { sub: payload.sub!, tid: (payload.tid as string) ?? null, role: payload.role as string, perms: payload.perms as string[] };
+  return { sub: payload.sub!, tid: (payload.tid as string) ?? null, role: payload.role as string, perms: payload.perms as string[], exp: payload.exp };
 }
 
 /** Short-lived token proving the password step passed; only valid for the MFA step. */

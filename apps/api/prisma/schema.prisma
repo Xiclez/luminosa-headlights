@@ -39,6 +39,11 @@ model Tenant {
   gmailRefreshEnc String? // AES-GCM encrypted refresh token
   gmailState      String  @default("disconnected") // disconnected | connected | expired
 
+  // Twilio (SMS) — the business's own Twilio account; texts go out from one of its numbers
+  twilioAccountSid String?
+  twilioAuthEnc    String? // AES-GCM encrypted auth token
+  twilioFrom       String? // E.164 sending number (null until the owner picks one)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -210,6 +215,7 @@ model Booking {
   holdExpiresAt DateTime?     // unpaid bookings release the slot after this
   alert        String?       // needs owner attention, e.g. paid after the slot was taken
   rating       Int?          // 1–5 reply to the review request
+  termsAcceptedAt DateTime? // when the customer accepted the Privacy Policy & Terms (public bookings)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -289,7 +295,7 @@ model Message {
   direction      String       // in | out
   kind           String       @default("text") // text | image | audio | document | system
   body           String
-  waId           String?      @unique
+  waId           String?      @unique // provider message id: WhatsApp key id or Twilio SID
   status         String       @default("sent") // queued | sent | delivered | read | failed
   source         String       @default("manual") // manual | automation | campaign | customer
   channel        String       @default("whatsapp") // whatsapp | sms | email

@@ -11,9 +11,12 @@ import { effectivePermissions } from "../lib/permissions.ts";
 import { env, isProd } from "../config.ts";
 
 const COOKIE = "lum_rt";
+// Sliding idle window: every refresh rotates the token and pushes the expiry SESSION_IDLE_MINUTES ahead.
+// The panel only refreshes while the user is active, so 10 idle minutes end the session server-side too.
+const IDLE_MS = env.SESSION_IDLE_MINUTES * 60_000;
 const cookieOpts = {
   httpOnly: true, secure: isProd, sameSite: "strict" as const, path: "/api/auth",
-  maxAge: env.REFRESH_TOKEN_DAYS * 86400,
+  maxAge: IDLE_MS / 1000,
 };
 const MAX_FAILS = 5;
 const LOCK_MIN = 15;
@@ -25,7 +28,7 @@ async function issueSession(req: FastifyRequest, rep: FastifyReply, userId: stri
   await db.session.create({
     data: {
       userId, tokenHash: sha256(refresh), userAgent: req.headers["user-agent"]?.slice(0, 250), ip: req.ip,
-      expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400_000),
+      expiresAt: new Date(Date.now() + IDLE_MS),
     },
   });
   await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
@@ -33,6 +36,7 @@ async function issueSession(req: FastifyRequest, rep: FastifyReply, userId: stri
   const perms = effectivePermissions(user);
   return {
     accessToken: await signAccess({ sub: user.id, tid: user.tenantId, role: user.role, perms }),
+    idleMinutes: env.SESSION_IDLE_MINUTES,
     user: publicUser(user, perms),
   };
 }

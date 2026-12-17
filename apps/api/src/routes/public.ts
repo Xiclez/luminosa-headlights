@@ -77,6 +77,7 @@ export default async function publicRoutes(app: FastifyInstance) {
     vehicle: z.string().max(120).optional(),
     lang: z.enum(["en", "es"]).default("en"),
     marketingOptIn: z.boolean().default(false),
+    acceptTerms: z.literal(true, { message: "Please accept the Privacy Policy & Terms to book." }), // checkbox on the site; stored as proof
     channel: z.enum(["sms", "email"]).default("sms"), // how the customer wants confirmations and reminders
     replaceHold: z.string().max(40).optional(), // the visitor's own previous unpaid hold
   }).refine((b) => b.channel !== "email" || !!b.email, { message: "Email is required to get confirmations by email", path: ["email"] });

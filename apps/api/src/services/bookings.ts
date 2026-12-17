@@ -66,6 +66,7 @@ export type NewBooking = {
   service: string; addons: string[]; date: string; time: string;
   name: string; phone: string; email?: string; address: string; city?: string; notes?: string; vehicle?: string;
   lang: "en" | "es"; marketingOptIn?: boolean; channel?: "sms" | "email" | "whatsapp";
+  acceptTerms?: boolean; // customer ticked "I accept the Privacy Policy & Terms" (public site)
 };
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -115,6 +116,7 @@ export async function createBooking(t: Tenant, body: NewBooking, opts: { replace
         tenantId: t.id, code: bookingCode(s.codePrefix), customerId: customer.id, serviceId: main.id,
         addons: addons.map((x) => ({ key: x.key, nameEn: x.nameEn, nameEs: x.nameEs, priceCents: x.priceCents })),
         vehicle: body.vehicle || null, address: body.address, city: body.city, notes: body.notes,
+        termsAcceptedAt: body.acceptTerms ? new Date() : null,
         startsAt, endsAt: new Date(startsAt.getTime() + duration * 60_000),
         totalCents, depositCents: Math.min(s.depositCents, totalCents),
         status: opts.confirmed ? "CONFIRMED" : "PENDING_PAYMENT",

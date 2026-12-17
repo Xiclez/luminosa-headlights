@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../lib/db.ts";
 import { audit, can, HttpError, tenantOf } from "../lib/auth.ts";
-import { encrypt } from "../lib/crypto.ts";
+import { decrypt, encrypt } from "../lib/crypto.ts";
 import { signState, verifyState } from "../lib/jwt.ts";
 import { env } from "../config.ts";
 import { settingsOf } from "../services/bookings.ts";
@@ -11,7 +11,8 @@ import * as evolution from "../services/evolution.ts";
 import * as stripeSvc from "../services/stripe.ts";
 import * as paypal from "../services/paypal.ts";
 import * as gmail from "../services/gmail.ts";
-import { smsReady } from "../services/sms.ts";
+import * as sms from "../services/sms.ts";
+import { toE164 } from "../lib/util.ts";
 
 export default async function settingsRoutes(app: FastifyInstance) {
   // ---------------- business settings ----------------
@@ -82,7 +83,7 @@ export default async function settingsRoutes(app: FastifyInstance) {
       stripe: { accountId: t.stripeAccountId, status: t.stripeStatus, platformFeeBps: t.platformFeeBps, configured: !!env.STRIPE_SECRET_KEY },
       paypal: { clientId: t.paypalClientId, env: t.paypalEnv, connected: !!(t.paypalClientId && t.paypalSecretEnc) },
       gmail: { address: t.gmailAddress, state: t.gmailState, configured: gmail.gmailConfigured() },
-      sms: { ready: smsReady(t) },
+      sms: { ready: sms.smsReady(t), accountSid: t.twilioAccountSid, from: t.twilioFrom, connected: !!(t.twilioAccountSid && t.twilioAuthEnc) },
     };
   });
 
@@ -118,6 +119,51 @@ export default async function settingsRoutes(app: FastifyInstance) {
   app.delete("/integrations/gmail", { preHandler: can("integrations.manage") }, async (req) => {
     await gmail.disconnect(tenantOf(req));
     await audit(req, "gmail.disconnect");
+    return { ok: true };
+  });
+
+  // ---------------- SMS (Twilio) ----------------
+
+  /** Owner pastes the Account SID + Auth Token from console.twilio.com; we verify them and return the numbers to pick from. */
+  app.put("/integrations/sms", { preHandler: can("integrations.manage") }, async (req) => {
+    const b = z.object({ accountSid: z.string().trim().regex(/^AC[0-9a-f]{32}$/i, "El Account SID empieza con AC y tiene 34 caracteres"), authToken: z.string().trim().min(32) }).parse(req.body);
+    const acct = await sms.verifyAccount(b.accountSid, b.authToken).catch((e) => { throw new HttpError(400, e.message); });
+    const numbers = await sms.listNumbers(b.accountSid, b.authToken);
+    await db.tenant.update({ where: { id: tenantOf(req) }, data: { twilioAccountSid: b.accountSid, twilioAuthEnc: encrypt(b.authToken), twilioFrom: null } });
+    await audit(req, "sms.connect", b.accountSid);
+    return { ...acct, numbers };
+  });
+
+  app.get("/integrations/sms/numbers", { preHandler: can("integrations.manage") }, async (req) => {
+    const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantOf(req) } });
+    if (!t.twilioAccountSid || !t.twilioAuthEnc) throw new HttpError(400, "Twilio no está conectado");
+    return sms.listNumbers(t.twilioAccountSid, decrypt(t.twilioAuthEnc));
+  });
+
+  /** Use this number to send, and point its incoming texts at our webhook. */
+  app.put("/integrations/sms/number", { preHandler: can("integrations.manage") }, async (req) => {
+    const { sid } = z.object({ sid: z.string().regex(/^PN[0-9a-f]{32}$/i) }).parse(req.body);
+    const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantOf(req) } });
+    const from = await sms.useNumber(t, sid).catch((e) => { throw new HttpError(400, e.message); });
+    await db.tenant.update({ where: { id: t.id }, data: { twilioFrom: from } });
+    await audit(req, "sms.number", from);
+    return { ok: true, from };
+  });
+
+  app.post("/integrations/sms/test", { preHandler: can("integrations.manage") }, async (req) => {
+    const { to } = z.object({ to: z.string().min(7) }).parse(req.body);
+    const t = await db.tenant.findUniqueOrThrow({ where: { id: tenantOf(req) } });
+    const phone = toE164(to);
+    if (!phone) throw new HttpError(400, "Número no válido");
+    await sms.sendSms(t, phone, `✅ ${t.name}: SMS connected. Your customers will get confirmations and reminders from this number.`)
+      .catch((e) => { throw new HttpError(400, e.message); });
+    return { ok: true, to: phone };
+  });
+
+  /** Stops using Twilio here. The number's webhook stays pointed at us until changed in Twilio; we just ignore it (bad signature). */
+  app.delete("/integrations/sms", { preHandler: can("integrations.manage") }, async (req) => {
+    await db.tenant.update({ where: { id: tenantOf(req) }, data: { twilioAccountSid: null, twilioAuthEnc: null, twilioFrom: null } });
+    await audit(req, "sms.disconnect");
     return { ok: true };
   });
 

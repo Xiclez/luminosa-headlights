@@ -23,7 +23,7 @@ Multi-tenant booking + CRM platform for mobile service businesses. Luminosa Head
 
 ## Features
 
-- **Auth**: email + password (argon2id), JWT access tokens (15 min) + rotating httpOnly refresh cookie, lockout after 5 failed attempts, refresh-token reuse detection.
+- **Auth**: email + password (argon2id), JWT access tokens (10 min) + rotating httpOnly refresh cookie; sessions end after 10 min of inactivity (`SESSION_IDLE_MINUTES`), lockout after 5 failed attempts, refresh-token reuse detection.
 - **MFA**: TOTP — Google Authenticator, Microsoft Authenticator, Authy, 1Password. 8 single-use recovery codes. Admins can reset a user's MFA.
 - **Users & permissions**: roles Owner / Admin / Manager / Agent / Technician with per-user grants and revocations. Technicians only see their own jobs. Audit log.
 - **WhatsApp (Evolution API)**: link the business number by QR or 8-digit pairing code from *Ajustes → WhatsApp*; unlink and switch numbers any time. Inbound chats land in the inbox live (SSE).
@@ -72,8 +72,9 @@ Migrations are applied automatically when the `api` container starts.
 4. `docker compose up -d --build`. Caddy gets the TLS certificates.
 5. Stripe (platform account, Connect enabled): add webhook endpoint `https://DOMAIN/api/webhooks/stripe` listening to **connected accounts** events `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `account.updated`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Register the domain for Apple Pay in Stripe.
 6. Gmail (customer emails): in Google Cloud create a project, enable the **Gmail API**, configure the OAuth consent screen (scopes `gmail.send`, `openid`, `email`) and create an OAuth client of type *Web application* with redirect URI `https://DOMAIN/api/admin/integrations/gmail/callback`. Put the client in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. While the consent screen is in *Testing*, add the business Gmail as a test user — Google then expires the connection every 7 days; publish/verify the app for a permanent one.
-7. Log in at `/admin`, enable MFA, connect Gmail (Ajustes → Conexiones), Stripe/PayPal and optionally WhatsApp. Upload photos/videos in **Galería**.
-8. Backups: `docker compose exec postgres pg_dump -U luminosa luminosa | gzip > backup-$(date +%F).sql.gz` on a cron, copied off-server. Uploaded media lives in the `media_data` volume — back it up too.
+7. SMS (Twilio): nothing to configure on the server — each business connects its **own** Twilio account in *Ajustes → Conexiones → SMS* (Account SID + Auth Token, stored encrypted), then picks the sending number. We set that number's incoming-SMS webhook to `https://DOMAIN/api/webhooks/twilio/sms/<tenantId>` automatically; delivery receipts come back on `/api/webhooks/twilio/status/<tenantId>`. Both are verified with `X-Twilio-Signature`, so `PUBLIC_URL` must be the exact public https origin. For US texting the number needs **A2P 10DLC** registration (Brand + "Customer Care / Account Notifications" campaign) in the Twilio console; if the number sits in a Messaging Service, set its *Incoming Messages* to **Defer to sender's webhook**.
+8. Log in at `/admin`, enable MFA, connect Gmail and Twilio (Ajustes → Conexiones), Stripe/PayPal and optionally WhatsApp. Upload photos/videos in **Galería**.
+9. Backups: `docker compose exec postgres pg_dump -U luminosa luminosa | gzip > backup-$(date +%F).sql.gz` on a cron, copied off-server. Uploaded media lives in the `media_data` volume — back it up too.
 
 ### More businesses (multi-tenant)
 

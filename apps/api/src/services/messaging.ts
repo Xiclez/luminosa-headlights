@@ -9,6 +9,8 @@ import { gmailReady, sendEmail } from "./gmail.ts";
 import { sendSms, smsReady } from "./sms.ts";
 
 export const CHANNELS = ["sms", "email", "whatsapp"] as const;
+/** Customer tag set when they text STOP (carriers then block our texts to them); START removes it. */
+export const SMS_STOPPED = "sms_stop";
 export type Channel = (typeof CHANNELS)[number];
 
 export const TEMPLATE_KEYS = [
@@ -72,12 +74,12 @@ export async function ensureConversation(tenantId: string, customerId: string) {
   });
 }
 
-type ChannelTenant = Parameters<typeof gmailReady>[0] & Parameters<typeof sendEmail>[0] & { whatsappInstance: string | null; whatsappState: string };
+type ChannelTenant = Parameters<typeof gmailReady>[0] & Parameters<typeof sendEmail>[0] & Parameters<typeof sendSms>[0] & { whatsappInstance: string | null; whatsappState: string };
 
 /** The customer's chosen channel first, then whatever else works — e.g. an SMS customer still gets the email while SMS isn't set up. */
-export function pickChannel(t: ChannelTenant, c: { channel: string; email: string | null }, allowed: readonly Channel[] = CHANNELS): Channel | null {
+export function pickChannel(t: ChannelTenant, c: { channel: string; email: string | null; tags: string[] }, allowed: readonly Channel[] = CHANNELS): Channel | null {
   const ok: Record<Channel, boolean> = {
-    sms: smsReady(t),
+    sms: smsReady(t) && !c.tags.includes(SMS_STOPPED),
     email: gmailReady(t) && !!c.email,
     whatsapp: !!t.whatsappInstance && t.whatsappState === "open",
   };
@@ -99,16 +101,20 @@ export async function sendToCustomer(o: {
   const msg = await db.message.create({
     data: { conversationId: conv.id, direction: "out", body: o.body, source: o.source, userId: o.userId, status: "queued", channel: channel ?? customer.channel },
   });
-  let status = "sent", waId: string | undefined;
+  let status = "sent", waId: string | undefined; // provider message id, for delivery receipts
   try {
     if (!channel) throw new Error("No hay canal disponible para este cliente (conecta Gmail, SMS o WhatsApp en Ajustes → Conexiones)");
     if (channel === "whatsapp") waId = (await sendText(tenant.whatsappInstance!, e164ToNumber(customer.phone), o.body))?.key?.id;
     else if (channel === "email") await sendEmail(tenant, customer.email!, o.subject ?? tenant.name, o.body);
-    else await sendSms(tenant, customer.phone, o.body);
+    else waId = (await sendSms(tenant, customer.phone, o.body)).id;
   } catch (e) {
     status = "failed";
     await db.message.update({ where: { id: msg.id }, data: { status } });
     await publish(o.tenantId, "message", { conversationId: conv.id, id: msg.id, status });
+    // Twilio 21610: they texted STOP before we saw it — remember, so their next messages go by email instead
+    if (channel === "sms" && (e as { code?: number }).code === 21610 && !customer.tags.includes(SMS_STOPPED)) {
+      await db.customer.update({ where: { id: customer.id }, data: { tags: [...customer.tags, SMS_STOPPED] } });
+    }
     throw e;
   }
   const saved = await db.message.update({ where: { id: msg.id }, data: { status, waId } });
